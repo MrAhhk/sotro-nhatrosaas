@@ -3,9 +3,9 @@
 import React, { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { motion } from "framer-motion";
-import { LogIn, Shield, Building2, User } from "lucide-react";
+import { Building2, LogIn, Shield, User } from "lucide-react";
 import { useAuth } from "@/lib/auth-context";
+import { ThemeToggle } from "@/components/ThemeToggle";
 
 export default function LoginPage() {
   const router = useRouter();
@@ -37,95 +37,100 @@ export default function LoginPage() {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-100 to-indigo-50 flex items-center justify-center p-4">
-      <motion.div
-        initial={{ opacity: 0, y: 12 }}
-        animate={{ opacity: 1, y: 0 }}
-        className="w-full max-w-md bg-white border border-slate-200 rounded-3xl shadow-xl p-7"
-      >
-        <div className="text-center mb-6">
-          <Link href="/" className="inline-flex items-center gap-2 mb-3">
-            <div className="w-10 h-10 rounded-xl bg-indigo-600 text-white font-bold flex items-center justify-center">
-              NT
-            </div>
-            <span className="font-bold text-xl">NhaTroSaaS</span>
+    <div className="min-h-screen bg-[var(--bg-canvas)] text-[var(--ink-primary)] flex items-center justify-center p-5 relative transition-colors">
+      <div className="absolute top-5 right-5">
+        <ThemeToggle />
+      </div>
+
+      <div className="w-full max-w-[420px] surface-card p-7 space-y-6">
+        <div className="text-center space-y-1.5">
+          <Link
+            href="/"
+            className="inline-block text-[24px] font-bold tracking-[-0.04em] text-[var(--ink-primary)]"
+          >
+            SổTrọ<span className="text-[#8AD046]">.</span>
           </Link>
-          <p className="text-sm text-slate-500">Đăng nhập để quản lý khu trọ & AI Assistant</p>
+          <p className="text-[13px] text-[var(--ink-secondary)]">
+            Đăng nhập vào không gian quản lý nhà trọ
+          </p>
         </div>
 
-        <div className="grid grid-cols-3 gap-2 mb-5">
-          <button
-            type="button"
-            onClick={() => quickFill("chutro@nhatrosaas.vn")}
-            className="flex flex-col items-center gap-1 p-2.5 rounded-xl border border-slate-200 hover:border-indigo-400 hover:bg-indigo-50 text-xs font-medium transition"
-          >
-            <Building2 className="w-4 h-4 text-indigo-600" />
-            Chủ trọ
-          </button>
-          <button
-            type="button"
-            onClick={() => quickFill("nguoithue1@nhatrosaas.vn")}
-            className="flex flex-col items-center gap-1 p-2.5 rounded-xl border border-slate-200 hover:border-emerald-400 hover:bg-emerald-50 text-xs font-medium transition"
-          >
-            <User className="w-4 h-4 text-emerald-600" />
-            Người thuê
-          </button>
-          <button
-            type="button"
-            onClick={() => quickFill("admin@nhatrosaas.vn")}
-            className="flex flex-col items-center gap-1 p-2.5 rounded-xl border border-slate-200 hover:border-amber-400 hover:bg-amber-50 text-xs font-medium transition"
-          >
-            <Shield className="w-4 h-4 text-amber-600" />
-            Admin
-          </button>
+        <div className="grid grid-cols-3 gap-2">
+          {[
+            { label: "Chủ trọ", email: "chutro@nhatrosaas.vn", icon: Building2 },
+            { label: "Người thuê", email: "nguoithue1@nhatrosaas.vn", icon: User },
+            { label: "Quản trị", email: "admin@nhatrosaas.vn", icon: Shield },
+          ].map((role) => {
+            const Icon = role.icon;
+            const active = email === role.email;
+            return (
+              <button
+                key={role.email}
+                type="button"
+                onClick={() => quickFill(role.email)}
+                className={`flex flex-col items-center gap-1.5 py-2.5 px-2 rounded-xl border text-[12px] font-medium transition-colors ${
+                  active
+                    ? "bg-[var(--accent-lime-soft)] border-[#8AD046]/50 text-[var(--ink-primary)] font-semibold"
+                    : "bg-[var(--bg-subtle)] border-[var(--border-hairline)] text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]"
+                }`}
+              >
+                <Icon className="w-4 h-4" />
+                <span>{role.label}</span>
+              </button>
+            );
+          })}
         </div>
 
         {error && (
-          <div className="mb-4 p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs">
+          <div className="p-3 rounded-xl bg-rose-500/12 border border-rose-500/25 text-rose-700 dark:text-rose-300 text-[12.5px]">
             {error}
           </div>
         )}
 
         <form onSubmit={handleSubmit} className="space-y-3.5">
           <div>
-            <label className="text-xs font-semibold text-slate-600 block mb-1">Email</label>
+            <label className="text-[12px] font-medium text-[var(--ink-secondary)] block mb-1.5">
+              Email
+            </label>
             <input
               type="email"
               required
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              className="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-200 focus:ring-2 focus:ring-indigo-500 outline-none"
+              className="w-full h-10 px-3.5 text-[13.5px] input-field"
             />
           </div>
           <div>
-            <label className="text-xs font-semibold text-slate-600 block mb-1">Mật khẩu</label>
+            <label className="text-[12px] font-medium text-[var(--ink-secondary)] block mb-1.5">
+              Mật khẩu
+            </label>
             <input
               type="password"
               required
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              className="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-200 focus:ring-2 focus:ring-indigo-500 outline-none"
+              className="w-full h-10 px-3.5 text-[13.5px] input-field"
             />
           </div>
           <button
             type="submit"
             disabled={loading}
-            className="w-full inline-flex items-center justify-center gap-2 py-2.5 rounded-xl bg-indigo-600 text-white text-sm font-semibold hover:bg-indigo-700 disabled:opacity-60 transition"
+            className="w-full h-10 btn-primary text-[13.5px] inline-flex items-center justify-center gap-2 disabled:opacity-50"
           >
             <LogIn className="w-4 h-4" />
-            {loading ? "Đang đăng nhập..." : "Đăng nhập"}
+            <span>{loading ? "Đang đăng nhập..." : "Đăng nhập"}</span>
           </button>
         </form>
 
-        <div className="mt-5 flex items-center justify-between text-xs text-slate-500">
-          <Link href="/register" className="text-indigo-600 font-medium hover:underline">
+        <div className="flex items-center justify-between text-[12.5px] text-[var(--ink-secondary)] pt-1">
+          <Link href="/register" className="font-medium text-[var(--ink-primary)] hover:underline">
             Tạo tài khoản mới
           </Link>
-          <Link href="/dashboard" className="hover:underline">
-            Vào xem giao diện →
+          <Link href="/listings" className="hover:text-[var(--ink-primary)] transition-colors">
+            Xem phòng trống →
           </Link>
         </div>
-      </motion.div>
+      </div>
     </div>
   );
 }

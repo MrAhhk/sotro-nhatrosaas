@@ -2,8 +2,9 @@
 
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
-import { Shield } from "lucide-react";
+import { ArrowLeft, Shield } from "lucide-react";
 import { apiFetch } from "@/lib/api";
+import { ThemeToggle } from "@/components/ThemeToggle";
 
 interface UserRow {
   id: string;
@@ -13,6 +14,12 @@ interface UserRow {
   is_active: boolean;
 }
 
+const ROLE_LABELS: Record<string, string> = {
+  admin: "Quản trị viên",
+  landlord: "Chủ nhà trọ",
+  tenant: "Người thuê",
+};
+
 export default function AdminPage() {
   const [users, setUsers] = useState<UserRow[]>([]);
   const [stats, setStats] = useState<Record<string, number> | null>(null);
@@ -21,7 +28,9 @@ export default function AdminPage() {
     apiFetch<UserRow[]>("/api/admin/users").then(setUsers).catch(() => {});
     apiFetch<Record<string, number>>("/api/admin/stats").then(setStats).catch(() => {});
   };
-  useEffect(() => { load(); }, []);
+  useEffect(() => {
+    load();
+  }, []);
 
   const toggleActive = async (u: UserRow) => {
     await apiFetch(`/api/admin/users/${u.id}`, {
@@ -32,54 +41,83 @@ export default function AdminPage() {
   };
 
   return (
-    <div className="min-h-screen bg-slate-50">
-      <header className="bg-slate-900 text-white px-6 h-16 flex items-center justify-between">
-        <div className="flex items-center gap-2.5">
-          <Shield className="w-5 h-5 text-amber-400" />
-          <span className="font-bold">Quản trị hệ thống — NhaTroSaaS</span>
+    <div className="min-h-screen bg-[var(--bg-canvas)] text-[var(--ink-primary)] transition-colors">
+      <header className="sticky top-0 z-20 bg-[var(--bg-canvas)]/90 backdrop-blur-md border-b border-[var(--border-hairline)]">
+        <div className="max-w-6xl mx-auto px-5 h-[68px] flex items-center justify-between gap-4">
+          <div className="flex items-center gap-2.5">
+            <Shield className="w-5 h-5 text-[#8AD046]" />
+            <span className="text-[16px] font-semibold">Quản trị hệ thống · SổTrọ</span>
+          </div>
+          <div className="flex items-center gap-2.5">
+            <ThemeToggle />
+            <Link
+              href="/dashboard"
+              className="h-9 px-3.5 btn-secondary text-[13px] inline-flex items-center gap-1.5"
+            >
+              <ArrowLeft className="w-3.5 h-3.5" />
+              <span>Về bảng điều khiển</span>
+            </Link>
+          </div>
         </div>
-        <Link href="/dashboard" className="text-xs text-slate-300 hover:text-white">← Về Dashboard</Link>
       </header>
-      <main className="max-w-6xl mx-auto p-6 space-y-6">
+
+      <main className="max-w-6xl mx-auto px-5 py-7 space-y-5">
         <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
           {[
-            ["Người dùng", stats?.users ?? 0],
+            ["Tài khoản", stats?.users ?? 0],
             ["Khu trọ", stats?.properties ?? 0],
-            ["Tổng phòng", stats?.rooms ?? 0],
-            ["HĐ hiệu lực", stats?.active_contracts ?? 0],
+            ["Tổng số phòng", stats?.rooms ?? 0],
+            ["Hợp đồng hiệu lực", stats?.active_contracts ?? 0],
           ].map(([label, val]) => (
-            <div key={String(label)} className="bg-white p-5 rounded-2xl border border-slate-200">
-              <p className="text-xs text-slate-500">{label}</p>
-              <p className="text-2xl font-bold text-slate-900 mt-1">{val}</p>
+            <div key={String(label)} className="surface-card p-5">
+              <p className="text-[12px] text-[var(--ink-muted)]">{label}</p>
+              <p className="text-[26px] font-bold text-[var(--ink-primary)] tabular-nums mt-1">
+                {val}
+              </p>
             </div>
           ))}
         </div>
 
-        <div className="bg-white rounded-2xl border border-slate-200 overflow-x-auto">
-          <table className="w-full text-sm">
-            <thead className="bg-slate-50 text-xs uppercase text-slate-500">
-              <tr>
-                <th className="px-4 py-3 text-left">Họ tên</th>
-                <th className="px-4 py-3 text-left">Email</th>
-                <th className="px-4 py-3 text-left">Vai trò</th>
-                <th className="px-4 py-3 text-center">Trạng thái</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-100">
-              {users.map((u) => (
-                <tr key={u.id}>
-                  <td className="px-4 py-3 font-bold">{u.full_name}</td>
-                  <td className="px-4 py-3">{u.email}</td>
-                  <td className="px-4 py-3 uppercase text-xs font-semibold text-indigo-700">{u.role}</td>
-                  <td className="px-4 py-3 text-center">
-                    <button onClick={() => toggleActive(u)} className={`text-xs px-3 py-1 rounded-full font-semibold ${u.is_active ? "bg-emerald-100 text-emerald-800" : "bg-rose-100 text-rose-800"}`}>
-                      {u.is_active ? "Hoạt động" : "Đã khóa"}
-                    </button>
-                  </td>
+        <div className="surface-card overflow-hidden">
+          <div className="overflow-x-auto">
+            <table className="w-full text-[13px] border-collapse">
+              <thead className="bg-[var(--bg-subtle)] text-[var(--ink-secondary)]">
+                <tr className="h-[40px] border-b border-[var(--border-hairline)]">
+                  <th className="px-4 text-left font-semibold">Họ và tên</th>
+                  <th className="px-4 text-left font-semibold">Email</th>
+                  <th className="px-4 text-left font-semibold">Vai trò</th>
+                  <th className="px-4 text-center font-semibold">Trạng thái</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody className="divide-y divide-[var(--border-hairline)]">
+                {users.map((u) => (
+                  <tr key={u.id} className="hover:bg-[var(--bg-subtle)] transition-colors">
+                    <td className="px-4 py-3 font-semibold text-[var(--ink-primary)]">
+                      {u.full_name}
+                    </td>
+                    <td className="px-4 py-3 text-[var(--ink-secondary)]">{u.email}</td>
+                    <td className="px-4 py-3">
+                      <span className="text-[11.5px] font-medium px-2.5 py-0.5 rounded-full bg-[var(--bg-subtle)] text-[var(--ink-primary)]">
+                        {ROLE_LABELS[u.role] || u.role}
+                      </span>
+                    </td>
+                    <td className="px-4 py-3 text-center">
+                      <button
+                        onClick={() => toggleActive(u)}
+                        className={`text-[12px] px-3 py-1 rounded-full font-medium transition-colors ${
+                          u.is_active
+                            ? "bg-[var(--accent-lime-soft)] text-[var(--accent-lime-ink)]"
+                            : "bg-rose-500/12 text-rose-700 dark:text-rose-300"
+                        }`}
+                      >
+                        {u.is_active ? "Đang hoạt động" : "Đã khóa"}
+                      </button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         </div>
       </main>
     </div>

@@ -2,93 +2,242 @@
 
 import React from "react";
 import Link from "next/link";
-import { motion } from "framer-motion";
 import {
   ArrowRight,
   BarChart3,
-  Bot,
+  Bell,
   Camera,
-  CheckCircle2,
-  Map,
-  ShieldCheck,
+  FileText,
+  Layers,
   Sparkles,
-  Zap,
 } from "lucide-react";
+import { ThemeToggle } from "@/components/ThemeToggle";
 
-const FEATURES = [
-  { icon: Map, title: "Sơ đồ phòng SVG theo tầng", desc: "Quan sát trực quan phòng trống, đang thuê, bảo trì, đã cọc. Click mở ngăn chi tiết tức thì." },
-  { icon: Camera, title: "OCR AI đọc đồng hồ điện nước", desc: "Chụp ảnh đồng hồ bằng điện thoại, Gemini Flash Vision tự đọc số & phát hiện bất thường >30%." },
-  { icon: BarChart3, title: "Dự báo Rust augurs AutoETS", desc: "Phân tích chuỗi thời gian dự báo doanh thu & tỷ lệ phòng trống 3 tháng tới." },
-  { icon: Sparkles, title: "Trợ lý AI NL2SQL an toàn", desc: "Hỏi tiếng Việt tự nhiên, kiểm duyệt AST read-only trước khi chạy truy vấn PostgreSQL." },
-  { icon: Zap, title: "Thông báo thời gian thực", desc: "Đẩy cảnh báo sự cố, đặt lịch xem phòng, bất thường điện nước tức thì." },
-  { icon: ShieldCheck, title: "Hóa đơn PDF & Báo cáo Excel", desc: "Xuất hóa đơn từng phòng (.pdf) và báo cáo tài chính (.xlsx/.pdf) siêu nhanh." },
+const CAPABILITIES = [
+  {
+    icon: Layers,
+    title: "Sơ đồ tòa nhà đa tầng trực quan",
+    desc: "Quan sát toàn bộ các tầng trong góc nhìn tổng thể, bấm mở mặt bằng từng tầng để kiểm tra phòng trống và cập nhật trạng thái.",
+  },
+  {
+    icon: Camera,
+    title: "Ghi điện nước nhanh như bảng tính",
+    desc: "Nhập trực tiếp chỉ số trên bảng, chụp ảnh đồng hồ để tự điền số mới và tự động cảnh báo khi phòng tiêu thụ tăng trên 30%.",
+  },
+  {
+    icon: FileText,
+    title: "Lập hóa đơn hàng loạt và xuất PDF",
+    desc: "Tổng hợp tiền phòng, điện nước, dịch vụ chỉ trong một chạm, ghi nhận thanh toán và tự động hạch toán vào sổ thu chi.",
+  },
+  {
+    icon: Sparkles,
+    title: "Trợ lý tra cứu sổ sách ngay bên cạnh",
+    desc: "Hỏi trực tiếp bằng tiếng Việt về công nợ, phòng trống hay hợp đồng sắp hết hạn mà không cần rời khỏi bảng làm việc.",
+  },
+  {
+    icon: BarChart3,
+    title: "Theo dõi dòng tiền và dự báo doanh thu",
+    desc: "Nắm rõ tổng thu, chi phí vận hành, tỷ lệ lấp đầy và ước tính doanh thu 3 tháng tới dựa trên lịch sử thuê thực tế.",
+  },
+  {
+    icon: Bell,
+    title: "Nhắc lịch và cổng riêng cho người thuê",
+    desc: "Khách thuê tự xem hóa đơn, tải phiếu thu, gửi yêu cầu sửa chữa và đặt lịch xem phòng trống trực tuyến.",
+  },
 ];
 
 export default function HomePage() {
   return (
-    <div className="min-h-screen bg-gradient-to-b from-slate-950 via-indigo-950 to-slate-900 text-white">
-      <header className="max-w-7xl mx-auto px-6 py-5 flex items-center justify-between">
-        <div className="flex items-center gap-2.5">
-          <div className="w-9 h-9 rounded-xl bg-indigo-500 flex items-center justify-center font-bold">NT</div>
-          <span className="font-bold text-lg tracking-tight">NhaTroSaaS</span>
-        </div>
-        <nav className="hidden md:flex items-center gap-6 text-sm text-slate-300">
-          <Link href="/listings" className="hover:text-white transition">Tìm phòng trống</Link>
-          <Link href="/dashboard" className="hover:text-white transition">Bảng điều khiển</Link>
-          <Link href="/tenant" className="hover:text-white transition">Cổng người thuê</Link>
-        </nav>
-        <div className="flex items-center gap-2.5">
-          <Link href="/login" className="px-4 py-2 text-sm font-medium rounded-xl border border-slate-700 hover:bg-slate-800 transition">Đăng nhập</Link>
-          <Link href="/register" className="px-4 py-2 text-sm font-semibold rounded-xl bg-indigo-500 hover:bg-indigo-400 transition">Dùng thử</Link>
+    <div className="min-h-screen bg-[var(--bg-canvas)] text-[var(--ink-primary)] transition-colors">
+      {/* Quiet Architectural Navigation */}
+      <header className="sticky top-0 z-20 bg-[var(--bg-canvas)]/90 backdrop-blur-md border-b border-[var(--border-hairline)]">
+        <div className="max-w-6xl mx-auto px-6 h-[68px] flex items-center justify-between gap-4">
+          <Link href="/" className="text-[20px] font-bold tracking-[-0.04em] text-[var(--ink-primary)]">
+            SổTrọ<span className="text-[#8AD046]">.</span>
+          </Link>
+
+          <nav className="hidden md:flex items-center gap-7 text-[13.5px] font-medium text-[var(--ink-secondary)]">
+            <Link href="/listings" className="hover:text-[var(--ink-primary)] transition-colors">
+              Phòng đang trống
+            </Link>
+            <Link href="/dashboard" className="hover:text-[var(--ink-primary)] transition-colors">
+              Bảng điều khiển
+            </Link>
+            <Link href="/tenant" className="hover:text-[var(--ink-primary)] transition-colors">
+              Cổng người thuê
+            </Link>
+          </nav>
+
+          <div className="flex items-center gap-2.5">
+            <ThemeToggle />
+            <Link
+              href="/login"
+              className="px-3.5 py-2 text-[13.5px] font-medium text-[var(--ink-secondary)] hover:text-[var(--ink-primary)] transition-colors"
+            >
+              Đăng nhập
+            </Link>
+            <Link
+              href="/register"
+              className="h-10 px-4 btn-primary text-[13.5px] inline-flex items-center"
+            >
+              Bắt đầu miễn phí
+            </Link>
+          </div>
         </div>
       </header>
 
-      <main className="max-w-7xl mx-auto px-6 pt-14 pb-24">
-        <motion.div initial={{ opacity: 0, y: 18 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.45 }} className="text-center max-w-3xl mx-auto">
-          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium bg-indigo-500/20 text-indigo-200 border border-indigo-400/30 mb-5">
-            <Bot className="w-3.5 h-3.5" />
-            Next.js 15 + Tailwind v4 + Rust Axum + PostgreSQL 16
-          </span>
-          <h1 className="text-4xl sm:text-5xl lg:text-6xl font-extrabold tracking-tight leading-tight">
-            Quản lý nhà trọ thông minh với{" "}
-            <span className="text-transparent bg-clip-text bg-gradient-to-r from-indigo-300 via-sky-300 to-emerald-300">AI & Rust</span>
+      <main className="max-w-6xl mx-auto px-6 pt-16 pb-24 space-y-20">
+        {/* Editorial Hero */}
+        <section className="max-w-3xl mx-auto text-center space-y-6">
+          <h1 className="text-[38px] sm:text-[50px] leading-[1.1] font-semibold tracking-[-0.03em] text-[var(--ink-primary)]">
+            Quản lý nhà trọ, hóa đơn và dòng tiền trong một sổ gọn gàng
           </h1>
-          <p className="mt-5 text-base sm:text-lg text-slate-300 leading-relaxed">
-            Đầy đủ 14 phân hệ cốt lõi, 7 chức năng nâng cao và 5 tính năng trí tuệ nhân tạo.
+          <p className="text-[16px] sm:text-[17px] text-[var(--ink-secondary)] leading-relaxed max-w-2xl mx-auto">
+            Theo dõi sơ đồ từng tầng, ghi chỉ số điện nước, lập hóa đơn hàng loạt và hỏi nhanh
+            số liệu công nợ trên cùng một không gian làm việc.
           </p>
-          <div className="mt-8 flex flex-col sm:flex-row items-center justify-center gap-3">
-            <Link href="/dashboard" className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-2xl bg-indigo-500 hover:bg-indigo-400 font-semibold shadow-lg shadow-indigo-500/25 transition">
-              Vào Dashboard Chủ Trọ <ArrowRight className="w-4 h-4" />
+          <div className="flex flex-col sm:flex-row items-center justify-center gap-3 pt-2">
+            <Link
+              href="/dashboard"
+              className="w-full sm:w-auto h-12 px-6 btn-primary text-[14px] inline-flex items-center justify-center gap-2 rounded-full"
+            >
+              <span>Mở bảng điều khiển chủ nhà</span>
+              <ArrowRight className="w-4 h-4" />
             </Link>
-            <Link href="/listings" className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-2xl bg-white/10 hover:bg-white/15 border border-white/15 font-medium transition">
+            <Link
+              href="/listings"
+              className="w-full sm:w-auto h-12 px-6 btn-secondary text-[14px] inline-flex items-center justify-center rounded-full"
+            >
               Xem phòng trống & Đặt lịch
             </Link>
           </div>
-        </motion.div>
+        </section>
 
-        <div className="mt-16 grid sm:grid-cols-2 lg:grid-cols-3 gap-5">
-          {FEATURES.map((f, idx) => {
-            const Icon = f.icon;
-            return (
-              <motion.div key={f.title} initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.08 * idx, duration: 0.35 }} className="p-6 rounded-2xl bg-white/5 border border-white/10 hover:border-indigo-400/40 hover:bg-white/[0.08] transition">
-                <div className="w-10 h-10 rounded-xl bg-indigo-500/20 text-indigo-300 flex items-center justify-center mb-4"><Icon className="w-5 h-5" /></div>
-                <h3 className="font-bold text-base mb-1.5">{f.title}</h3>
-                <p className="text-sm text-slate-300 leading-relaxed">{f.desc}</p>
-              </motion.div>
-            );
-          })}
-        </div>
+        {/* Authentic Product Preview Moment */}
+        <section className="surface-card p-5 sm:p-7 overflow-hidden">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
+            <div className="lg:col-span-8 rounded-2xl bg-[var(--bg-subtle)] border border-[var(--border-hairline)] p-5 flex flex-col justify-between gap-5">
+              <div className="flex items-start justify-between gap-3">
+                <div>
+                  <p className="text-[12px] text-[var(--ink-muted)]">Lợi nhuận ròng 6 tháng</p>
+                  <p className="text-[28px] font-semibold tracking-[-0.03em] text-[var(--ink-primary)] tabular-nums mt-0.5">
+                    229.350.000 đ
+                  </p>
+                </div>
+                <span className="text-[12px] font-medium px-2.5 py-1 rounded-full bg-[var(--accent-lime-soft)] text-[var(--accent-lime-ink)] tabular-nums">
+                  +3.5% kỳ gần nhất
+                </span>
+              </div>
 
-        <div className="mt-14 p-6 rounded-2xl bg-emerald-500/10 border border-emerald-400/25 flex flex-col md:flex-row items-center justify-between gap-4">
-          <div className="flex items-start gap-3">
-            <CheckCircle2 className="w-6 h-6 text-emerald-400 shrink-0 mt-0.5" />
-            <div>
-              <p className="font-semibold text-white">Sẵn sàng trình diễn & vấn đáp</p>
-              <p className="text-sm text-slate-300">Dữ liệu mẫu gồm 2 khu trọ, 16 phòng, 11 hợp đồng (3 sắp hết hạn), 6 tháng hóa đơn & 2 phòng tăng điện đột biến &gt;30%.</p>
+              <div className="grid grid-cols-6 gap-3 items-end h-[140px] pt-2">
+                {[58, 62, 65, 68, 72, 86].map((h, i) => {
+                  const active = i === 5;
+                  return (
+                    <div key={i} className="flex flex-col items-center gap-1.5 h-full justify-end">
+                      <div
+                        className={`w-full rounded-xl ${
+                          active ? "bg-hatch-lime" : "bg-[var(--bg-muted-bar)]"
+                        }`}
+                        style={{ height: `${h}%` }}
+                      />
+                      <span className="text-[11px] text-[var(--ink-muted)] tabular-nums">
+                        T{7 + i}
+                      </span>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+
+            <div className="lg:col-span-4 flex flex-col justify-between gap-4">
+              <div
+                className="rounded-2xl p-5 text-white space-y-4"
+                style={{
+                  background: "linear-gradient(135deg, #9BE052 0%, #7AC538 52%, #5AA622 100%)",
+                }}
+              >
+                <div className="flex items-center justify-between text-[11px] font-medium text-white/90">
+                  <span>Tài khoản thu hộ</span>
+                  <span className="font-extrabold tracking-wider">VIETQR</span>
+                </div>
+                <p className="text-[22px] font-bold tabular-nums">39.322.000 đ</p>
+                <div className="flex items-center justify-between text-[11.5px] text-white/85">
+                  <span>Đã thu 76% kỳ 12/2026</span>
+                  <span>•••• 8686</span>
+                </div>
+              </div>
+
+              <div className="rounded-2xl bg-[var(--bg-subtle)] border border-[var(--border-hairline)] p-4 space-y-2.5">
+                <div className="flex items-center justify-between text-[12.5px]">
+                  <span className="font-semibold text-[var(--ink-primary)]">Khu Trọ Ánh Dương</span>
+                  <span className="text-[var(--ink-secondary)] tabular-nums">5/8 phòng</span>
+                </div>
+                <div className="h-2.5 w-full rounded-full bg-[var(--bg-muted-bar)] overflow-hidden">
+                  <div className="h-full w-[64%] rounded-full bg-hatch-lime" />
+                </div>
+                <div className="flex items-center justify-between text-[12.5px] pt-1">
+                  <span className="font-semibold text-[var(--ink-primary)]">
+                    Nhà Trọ Xanh Thủ Đức
+                  </span>
+                  <span className="text-[var(--ink-secondary)] tabular-nums">6/8 phòng</span>
+                </div>
+                <div className="h-2.5 w-full rounded-full bg-[var(--bg-muted-bar)] overflow-hidden">
+                  <div className="h-full w-[75%] rounded-full bg-hatch-amber" />
+                </div>
+              </div>
             </div>
           </div>
-          <Link href="/login" className="shrink-0 px-5 py-2.5 rounded-xl bg-emerald-500 text-slate-950 font-semibold text-sm hover:bg-emerald-400 transition">Đăng nhập tài khoản demo</Link>
-        </div>
+        </section>
+
+        {/* Capabilities Grid */}
+        <section className="space-y-6">
+          <div className="max-w-xl">
+            <h2 className="text-[24px] font-semibold tracking-[-0.02em] text-[var(--ink-primary)]">
+              Đầy đủ nghiệp vụ cho chủ nhà từ 10 đến 200 phòng
+            </h2>
+            <p className="text-[14px] text-[var(--ink-secondary)] mt-1.5">
+              Mọi phân hệ dùng chung một nguồn dữ liệu thống nhất giữa chủ nhà, khách thuê và bảng
+              thu chi.
+            </p>
+          </div>
+
+          <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
+            {CAPABILITIES.map((c) => {
+              const Icon = c.icon;
+              return (
+                <div key={c.title} className="surface-card p-6 space-y-3">
+                  <div className="w-9 h-9 rounded-xl bg-[var(--bg-subtle)] border border-[var(--border-hairline)] text-[var(--ink-primary)] flex items-center justify-center">
+                    <Icon className="w-[18px] h-[18px]" />
+                  </div>
+                  <h3 className="text-[15px] font-semibold text-[var(--ink-primary)]">{c.title}</h3>
+                  <p className="text-[13px] text-[var(--ink-secondary)] leading-relaxed">
+                    {c.desc}
+                  </p>
+                </div>
+              );
+            })}
+          </div>
+        </section>
+
+        {/* Clean Bottom CTA */}
+        <section className="surface-card p-7 flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
+          <div>
+            <h3 className="text-[18px] font-semibold text-[var(--ink-primary)]">
+              Trải nghiệm ngay với dữ liệu mẫu 2 khu trọ và 16 phòng
+            </h3>
+            <p className="text-[13.5px] text-[var(--ink-secondary)] mt-1">
+              Đăng nhập sẵn tài khoản chủ trọ, người thuê hoặc quản trị viên để dùng thử toàn bộ quy
+              trình.
+            </p>
+          </div>
+          <Link
+            href="/login"
+            className="h-10 px-5 btn-primary text-[13.5px] inline-flex items-center gap-2 shrink-0"
+          >
+            <span>Đăng nhập ngay</span>
+            <ArrowRight className="w-4 h-4" />
+          </Link>
+        </section>
       </main>
     </div>
   );
