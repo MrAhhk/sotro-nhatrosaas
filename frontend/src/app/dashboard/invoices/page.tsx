@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useEffect, useMemo, useState } from "react";
-import { Download, Plus, Rows2, Rows3, Wallet, X } from "lucide-react";
+import { Download, Plus, Printer, Rows2, Rows3, Wallet, X } from "lucide-react";
 import { apiFetch, downloadFile } from "@/lib/api";
 import { currentMonthYM, formatDate, formatVND } from "@/lib/format";
 
@@ -50,6 +50,7 @@ export default function InvoicesPage() {
   const [statusFilter, setStatusFilter] = useState("");
   const [density, setDensity] = useState<"compact" | "comfortable">("compact");
   const [payModal, setPayModal] = useState<InvoiceRow | null>(null);
+  const [printModal, setPrintModal] = useState<InvoiceRow | null>(null);
   const [payAmount, setPayAmount] = useState("");
   const [payMethod, setPayMethod] = useState("vietqr");
   const [msg, setMsg] = useState<string | null>(null);
@@ -317,6 +318,14 @@ export default function InvoicesPage() {
                           </button>
                         )}
                         <button
+                          onClick={() => setPrintModal(inv)}
+                          className="inline-flex items-center gap-1 h-7 px-2.5 rounded-lg bg-[var(--bg-subtle)] hover:bg-[var(--bg-hover)] text-[var(--ink-primary)] text-[11.5px] font-medium transition-colors"
+                          title="Xem và in hóa đơn"
+                        >
+                          <Printer className="w-3 h-3" />
+                          <span>In</span>
+                        </button>
+                        <button
                           onClick={() =>
                             downloadFile(`/api/invoices/${inv.id}/pdf`, `${inv.invoice_code}.pdf`).catch(
                               (e) => alert(e.message)
@@ -344,6 +353,106 @@ export default function InvoicesPage() {
           </table>
         </div>
       </div>
+
+      {/* Printable Invoice Preview Modal */}
+      {printModal && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 print:static print:p-0 print:bg-white"
+          style={{ backgroundColor: "var(--scrim)" }}
+        >
+          <div className="print-invoice-sheet bg-white text-[#141517] rounded-2xl w-full max-w-lg p-7 shadow-2xl space-y-5 print:shadow-none print:rounded-none print:max-w-none">
+            <div className="flex items-start justify-between border-b border-slate-200 pb-4">
+              <div>
+                <p className="text-[19px] font-bold tracking-[-0.03em]">
+                  SổTrọ<span className="text-[#7CC43B]">.</span>
+                </p>
+                <p className="text-[12px] text-slate-500 mt-0.5">PHIẾU BÁO TIỀN PHÒNG HÀNG THÁNG</p>
+              </div>
+              <div className="text-right">
+                <p className="text-[13px] font-mono font-bold">{printModal.invoice_code}</p>
+                <p className="text-[12px] text-slate-500">Kỳ {printModal.billing_month}</p>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-2 gap-3 text-[13px]">
+              <div>
+                <p className="text-slate-500 text-[11.5px]">Phòng</p>
+                <p className="font-semibold">Phòng {printModal.room_code}</p>
+              </div>
+              <div>
+                <p className="text-slate-500 text-[11.5px]">Khách thuê</p>
+                <p className="font-semibold">{printModal.tenant_name || "—"}</p>
+              </div>
+              <div>
+                <p className="text-slate-500 text-[11.5px]">Hạn thanh toán</p>
+                <p className="font-medium tabular-nums">{formatDate(printModal.due_date)}</p>
+              </div>
+              <div>
+                <p className="text-slate-500 text-[11.5px]">Trạng thái</p>
+                <p className="font-semibold">{STATUS_STYLE[printModal.status]?.label || printModal.status}</p>
+              </div>
+            </div>
+
+            <div className="border border-slate-200 rounded-xl overflow-hidden text-[13px]">
+              <div className="divide-y divide-slate-100">
+                <div className="px-4 py-2.5 flex justify-between">
+                  <span className="text-slate-600">Tiền phòng cơ bản</span>
+                  <span className="font-medium tabular-nums">{formatVND(printModal.room_fee)}</span>
+                </div>
+                <div className="px-4 py-2.5 flex justify-between">
+                  <span className="text-slate-600">Tiền điện tiêu thụ</span>
+                  <span className="font-medium tabular-nums">{formatVND(printModal.electric_fee)}</span>
+                </div>
+                <div className="px-4 py-2.5 flex justify-between">
+                  <span className="text-slate-600">Tiền nước sinh hoạt</span>
+                  <span className="font-medium tabular-nums">{formatVND(printModal.water_fee)}</span>
+                </div>
+                <div className="px-4 py-3 flex justify-between bg-slate-50 font-bold text-[14px]">
+                  <span>Tổng cộng phải thanh toán</span>
+                  <span className="tabular-nums">{formatVND(printModal.total_amount)}</span>
+                </div>
+                <div className="px-4 py-2.5 flex justify-between text-emerald-700">
+                  <span>Đã thanh toán</span>
+                  <span className="font-semibold tabular-nums">{formatVND(printModal.paid_amount)}</span>
+                </div>
+                <div className="px-4 py-2.5 flex justify-between text-rose-700 font-semibold">
+                  <span>Còn phải đóng</span>
+                  <span className="tabular-nums">{formatVND(printModal.debt_amount)}</span>
+                </div>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-2 gap-6 pt-3 text-center text-[12px] text-slate-500">
+              <div>
+                <p className="font-semibold text-slate-800">Người nộp tiền</p>
+                <p className="mt-10">(Ký, ghi rõ họ tên)</p>
+              </div>
+              <div>
+                <p className="font-semibold text-slate-800">Đại diện chủ nhà</p>
+                <p className="mt-10">(Ký, ghi rõ họ tên)</p>
+              </div>
+            </div>
+
+            <div className="flex items-center justify-end gap-2 pt-3 border-t border-slate-200 print:hidden">
+              <button
+                type="button"
+                onClick={() => setPrintModal(null)}
+                className="h-9 px-4 rounded-xl border border-slate-200 text-[13px] font-medium text-slate-700 hover:bg-slate-50"
+              >
+                Đóng
+              </button>
+              <button
+                type="button"
+                onClick={() => window.print()}
+                className="h-9 px-4 rounded-xl bg-[#141517] text-white text-[13px] font-semibold inline-flex items-center gap-1.5 hover:bg-slate-800"
+              >
+                <Printer className="w-3.5 h-3.5" />
+                <span>In hóa đơn</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Record Payment Modal */}
       {payModal && (

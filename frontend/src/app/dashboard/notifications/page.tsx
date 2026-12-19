@@ -28,7 +28,7 @@ const CATEGORY_META: Record<string, { label: string; dot: string; href: string; 
     href: "/dashboard/invoices",
     action: "Xem hóa đơn",
   },
-  contract: {
+  contract_expiry: {
     label: "Hợp đồng",
     dot: "bg-[#F5A446]",
     href: "/dashboard/contracts",
@@ -231,7 +231,7 @@ export default function NotificationsPage() {
                 <option value="rule">Nội quy & Thông báo chung</option>
                 <option value="invoice">Nhắc đóng tiền phòng</option>
                 <option value="maintenance">Lịch bảo trì điện nước</option>
-                <option value="contract">Gia hạn hợp đồng</option>
+                <option value="contract_expiry">Gia hạn hợp đồng</option>
               </select>
             </div>
 

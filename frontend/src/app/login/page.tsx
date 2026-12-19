@@ -101,9 +101,17 @@ export default function LoginPage() {
             />
           </div>
           <div>
-            <label className="text-[12px] font-medium text-[var(--ink-secondary)] block mb-1.5">
-              Mật khẩu
-            </label>
+            <div className="flex items-center justify-between mb-1.5">
+              <label className="text-[12px] font-medium text-[var(--ink-secondary)]">
+                Mật khẩu
+              </label>
+              <Link
+                href="/forgot-password"
+                className="text-[12px] font-medium text-[var(--accent-lime-ink)] hover:underline"
+              >
+                Quên mật khẩu?
+              </Link>
+            </div>
             <input
               type="password"
               required

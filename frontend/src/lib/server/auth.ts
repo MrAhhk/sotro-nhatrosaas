@@ -34,6 +34,39 @@ export async function signToken(user: AuthUser): Promise<string> {
     .sign(getSecret());
 }
 
+export async function signResetToken(
+  userId: string,
+  email: string,
+  hashFingerprint: string
+): Promise<string> {
+  return new SignJWT({
+    email,
+    purpose: "password_reset",
+    ph: hashFingerprint,
+  })
+    .setProtectedHeader({ alg: "HS256" })
+    .setSubject(userId)
+    .setIssuedAt()
+    .setExpirationTime("15m")
+    .sign(getSecret());
+}
+
+export async function verifyResetToken(
+  token: string
+): Promise<{ userId: string; email: string; ph: string } | null> {
+  try {
+    const { payload } = await jwtVerify(token, getSecret());
+    if (payload.purpose !== "password_reset" || !payload.sub || !payload.ph) return null;
+    return {
+      userId: String(payload.sub),
+      email: String(payload.email || ""),
+      ph: String(payload.ph),
+    };
+  } catch {
+    return null;
+  }
+}
+
 export async function getAuthUser(req: Request): Promise<AuthUser | null> {
   const header = req.headers.get("authorization") || req.headers.get("Authorization");
   if (!header) return null;

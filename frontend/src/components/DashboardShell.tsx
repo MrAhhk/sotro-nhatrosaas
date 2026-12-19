@@ -28,6 +28,7 @@ import {
   Zap,
 } from "lucide-react";
 import { useAuth } from "@/lib/auth-context";
+import { apiFetch } from "@/lib/api";
 import { useRealtimeNotifications } from "@/lib/useRealtimeNotifications";
 import { AssistantProvider, useAssistant } from "@/lib/assistant-context";
 import { AiSidePanel } from "./AiSidePanel";
@@ -69,7 +70,7 @@ function getInitials(name?: string | null): string {
 function DashboardShellInner({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
-  const { user, logout } = useAuth();
+  const { user, loading: authLoading, logout } = useAuth();
   const { isOpen: aiOpen, togglePanel, ask, openPanel } = useAssistant();
   const { events, latestToast, dismissToast } = useRealtimeNotifications(Boolean(user));
 
@@ -79,6 +80,17 @@ function DashboardShellInner({ children }: { children: React.ReactNode }) {
   const [opsOpen, setOpsOpen] = useState(false);
   const [financeOpen, setFinanceOpen] = useState(true);
   const [promoVisible, setPromoVisible] = useState(true);
+  const [unpaidInvoiceCount, setUnpaidInvoiceCount] = useState<number>(0);
+
+  useEffect(() => {
+    if (!user || (user.role !== "landlord" && user.role !== "admin")) {
+      setUnpaidInvoiceCount(0);
+      return;
+    }
+    apiFetch<{ current_month_billing?: { unpaid_count?: number } | null }>("/api/reports/overview")
+      .then((res) => setUnpaidInvoiceCount(Number(res.current_month_billing?.unpaid_count ?? 0)))
+      .catch(() => {});
+  }, [user, pathname]);
 
   const manualPrefBeforeAi = useRef<boolean | null>(null);
   const searchInputRef = useRef<HTMLInputElement | null>(null);
@@ -308,9 +320,9 @@ function DashboardShellInner({ children }: { children: React.ReactNode }) {
                       }`}
                     >
                       <span className="truncate">{child.label}</span>
-                      {child.href === "/dashboard/invoices" && (
+                      {child.href === "/dashboard/invoices" && unpaidInvoiceCount > 0 && (
                         <span className="text-[10.5px] font-semibold px-1.5 py-0.5 rounded-full bg-[var(--btn-primary-bg)] text-[var(--btn-primary-fg)] tabular-nums leading-none">
-                          3
+                          {unpaidInvoiceCount}
                         </span>
                       )}
                     </Link>
@@ -615,6 +627,17 @@ function DashboardShellInner({ children }: { children: React.ReactNode }) {
         </AnimatePresence>
 
         <main className="flex-1 px-5 pb-7 pt-1 lg:px-6 w-full max-w-[1440px] mx-auto">
+          {!authLoading && !user && (
+            <div className="mb-4 px-4 py-3 rounded-2xl bg-amber-500/12 border border-amber-500/25 text-amber-800 dark:text-amber-200 text-[13px] flex items-center justify-between gap-3">
+              <span>Bạn chưa đăng nhập tài khoản chủ nhà — đăng nhập để tải và thao tác dữ liệu thực tế.</span>
+              <Link
+                href="/login"
+                className="shrink-0 font-semibold text-[var(--ink-primary)] hover:underline"
+              >
+                Đăng nhập →
+              </Link>
+            </div>
+          )}
           {children}
         </main>
       </div>

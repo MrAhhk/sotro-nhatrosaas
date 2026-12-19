@@ -178,3 +178,20 @@
 ::-webkit-scrollbar-thumb:hover {
   background: rgba(128, 134, 140, 0.45);
 }
+
+@media print {
+  body * {
+    visibility: hidden;
+  }
+  .print-invoice-sheet,
+  .print-invoice-sheet * {
+    visibility: visible;
+  }
+  .print-invoice-sheet {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    background: #ffffff !important;
+    color: #141517 !important;
+  }
+}

@@ -2,6 +2,7 @@
 
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { Download, FileText, LogOut, Wrench } from "lucide-react";
 import { apiFetch, downloadFile } from "@/lib/api";
 import { useAuth } from "@/lib/auth-context";
@@ -53,6 +54,7 @@ const INV_BADGE: Record<string, { label: string; dot: string; cls: string }> = {
 };
 
 export default function TenantPortalPage() {
+  const router = useRouter();
   const { user, logout } = useAuth();
   const [contracts, setContracts] = useState<ContractRow[]>([]);
   const [invoices, setInvoices] = useState<InvoiceRow[]>([]);
@@ -96,7 +98,10 @@ export default function TenantPortalPage() {
               {user?.full_name || "Khách thuê"}
             </span>
             <button
-              onClick={logout}
+              onClick={() => {
+                logout();
+                router.push("/login");
+              }}
               className="h-9 px-3 rounded-xl bg-[var(--bg-surface)] border border-[var(--border-hairline)] text-[12.5px] font-medium text-rose-600 dark:text-rose-400 hover:bg-rose-500/10 inline-flex items-center gap-1.5 transition-colors"
             >
               <LogOut className="w-3.5 h-3.5" />

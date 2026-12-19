@@ -2,7 +2,7 @@
 
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
-import { ArrowUpRight, Building2, Plus, Trash2 } from "lucide-react";
+import { ArrowUpRight, Building2, Pencil, Plus, Trash2, X } from "lucide-react";
 import { apiFetch } from "@/lib/api";
 
 interface Property {
@@ -25,24 +25,63 @@ export default function PropertiesPage() {
     rules_text: "",
   });
   const [open, setOpen] = useState(false);
+  const [editing, setEditing] = useState<Property | null>(null);
+  const [errMsg, setErrMsg] = useState<string | null>(null);
 
   const load = () => apiFetch<Property[]>("/api/properties").then(setItems).catch(() => {});
   useEffect(() => {
     load();
   }, []);
 
-  const create = async (e: React.FormEvent) => {
-    e.preventDefault();
-    await apiFetch("/api/properties", { method: "POST", body: JSON.stringify(form) });
-    setOpen(false);
+  const openCreate = () => {
+    setEditing(null);
+    setErrMsg(null);
     setForm({ name: "", address: "", district: "Quận 7", total_floors: 3, rules_text: "" });
-    load();
+    setOpen(true);
+  };
+
+  const openEdit = (p: Property) => {
+    setEditing(p);
+    setErrMsg(null);
+    setForm({
+      name: p.name,
+      address: p.address,
+      district: p.district || "",
+      total_floors: p.total_floors,
+      rules_text: p.rules_text || "",
+    });
+    setOpen(true);
+  };
+
+  const handleSave = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setErrMsg(null);
+    try {
+      if (editing) {
+        await apiFetch(`/api/properties/${editing.id}`, {
+          method: "PATCH",
+          body: JSON.stringify(form),
+        });
+      } else {
+        await apiFetch("/api/properties", { method: "POST", body: JSON.stringify(form) });
+      }
+      setOpen(false);
+      setEditing(null);
+      load();
+    } catch (err) {
+      setErrMsg(err instanceof Error ? err.message : "Không thể lưu khu trọ.");
+    }
   };
 
   const remove = async (id: string) => {
     if (!confirm("Xóa khu trọ này?")) return;
-    await apiFetch(`/api/properties/${id}`, { method: "DELETE" });
-    load();
+    setErrMsg(null);
+    try {
+      await apiFetch(`/api/properties/${id}`, { method: "DELETE" });
+      load();
+    } catch (err) {
+      setErrMsg(err instanceof Error ? err.message : "Không thể xóa khu trọ.");
+    }
   };
 
   return (
@@ -57,16 +96,34 @@ export default function PropertiesPage() {
           </p>
         </div>
         <button
-          onClick={() => setOpen((o) => !o)}
+          onClick={openCreate}
           className="h-10 px-4 btn-primary text-[13px] inline-flex items-center gap-1.5 self-start sm:self-auto"
         >
           <Plus className="w-4 h-4" />
-          <span>{open ? "Đóng biểu mẫu" : "Thêm khu trọ"}</span>
+          <span>Thêm khu trọ</span>
         </button>
       </div>
 
+      {errMsg && (
+        <div className="px-4 py-3 rounded-xl bg-rose-500/12 border border-rose-500/25 text-rose-700 dark:text-rose-300 text-[13px]">
+          {errMsg}
+        </div>
+      )}
+
       {open && (
-        <form onSubmit={create} className="surface-card p-5 grid sm:grid-cols-2 gap-3">
+        <form onSubmit={handleSave} className="surface-card p-5 grid sm:grid-cols-2 gap-3">
+          <div className="sm:col-span-2 flex items-center justify-between">
+            <h2 className="text-[15px] font-semibold text-[var(--ink-primary)]">
+              {editing ? `Chỉnh sửa ${editing.name}` : "Thêm khu trọ mới"}
+            </h2>
+            <button
+              type="button"
+              onClick={() => setOpen(false)}
+              className="p-1 text-[var(--ink-muted)] hover:text-[var(--ink-primary)]"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          </div>
           <input
             required
             placeholder="Tên khu trọ"
@@ -102,9 +159,16 @@ export default function PropertiesPage() {
             className="sm:col-span-2 p-3 text-[13px] input-field resize-none"
             rows={2}
           />
-          <div className="sm:col-span-2 flex justify-end">
+          <div className="sm:col-span-2 flex justify-end gap-2">
+            <button
+              type="button"
+              onClick={() => setOpen(false)}
+              className="h-10 px-4 btn-secondary text-[13px]"
+            >
+              Hủy
+            </button>
             <button type="submit" className="h-10 px-5 btn-primary text-[13px]">
-              Lưu khu trọ
+              {editing ? "Cập nhật" : "Lưu khu trọ"}
             </button>
           </div>
         </form>
@@ -129,13 +193,22 @@ export default function PropertiesPage() {
                   </p>
                 </div>
               </div>
-              <button
-                onClick={() => remove(p.id)}
-                title="Xóa khu trọ"
-                className="p-2 rounded-lg text-[var(--ink-muted)] hover:text-rose-500 hover:bg-rose-500/10 transition-colors"
-              >
-                <Trash2 className="w-4 h-4" />
-              </button>
+              <div className="flex items-center gap-1 shrink-0">
+                <button
+                  onClick={() => openEdit(p)}
+                  title="Sửa khu trọ"
+                  className="p-2 rounded-lg text-[var(--ink-muted)] hover:text-[var(--ink-primary)] hover:bg-[var(--bg-subtle)] transition-colors"
+                >
+                  <Pencil className="w-4 h-4" />
+                </button>
+                <button
+                  onClick={() => remove(p.id)}
+                  title="Xóa khu trọ"
+                  className="p-2 rounded-lg text-[var(--ink-muted)] hover:text-rose-500 hover:bg-rose-500/10 transition-colors"
+                >
+                  <Trash2 className="w-4 h-4" />
+                </button>
+              </div>
             </div>
 
             {p.rules_text && (
