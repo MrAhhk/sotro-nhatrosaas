@@ -108,6 +108,7 @@ export function AssistantProvider({ children }: { children: React.ReactNode }) {
   const ask = useCallback(async (rawQuestion: string) => {
     const question = rawQuestion.trim();
     if (!question) return;
+    setIsOpen(true);
 
     const userMsg: AssistantMessage = {
       id: `u-${Date.now()}`,
