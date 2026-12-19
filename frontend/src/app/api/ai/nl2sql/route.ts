@@ -54,6 +54,10 @@ export async function POST(req: Request) {
       model: google("gemini-3.5-flash-lite"),
       schema: SqlPlanSchema,
       prompt: `Chuyển câu hỏi tiếng Việt thành đúng 1 câu lệnh PostgreSQL SELECT an toàn (chỉ đọc, không truy vấn bảng users).
+QUY TẮC BẮT BUỘC cho trường "explanation":
+- Viết 1 câu tóm tắt ngắn gọn, tự nhiên như trợ lý báo cáo cho chủ nhà trọ.
+- TUYỆT ĐỐI KHÔNG nhắc tên bảng cơ sở dữ liệu (invoices, rooms, properties, contracts...), KHÔNG dùng từ kỹ thuật (truy vấn, SQL, SELECT, kết nối bảng, database).
+- Ví dụ tốt: "Danh sách các phòng chưa thanh toán đủ tiền trong tháng này:" hoặc "Tổng hợp các phòng có mức điện tăng bất thường so với tháng trước:".
 ${DB_SCHEMA}
 Câu hỏi: "${question}"`,
     });

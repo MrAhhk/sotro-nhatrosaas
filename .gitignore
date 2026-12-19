@@ -21,3 +21,7 @@ Thumbs.db
 .vscode/
 .idea/
 *.log
+
+# Visual reverse-engineering research assets
+.design-research/
+
