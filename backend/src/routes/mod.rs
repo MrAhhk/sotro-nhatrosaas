@@ -1,0 +1,16 @@
+pub mod admin;
+pub mod ai;
+pub mod assets;
+pub mod auth;
+pub mod cashflow;
+pub mod contracts;
+pub mod invoices;
+pub mod maintenance;
+pub mod meters;
+pub mod notifications;
+pub mod properties;
+pub mod public;
+pub mod reports;
+pub mod rooms;
+pub mod services;
+pub mod tenants;
