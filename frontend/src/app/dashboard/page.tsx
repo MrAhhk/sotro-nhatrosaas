@@ -21,6 +21,7 @@ import {
 import { apiFetch } from "@/lib/api";
 import { useAuth } from "@/lib/auth-context";
 import { useAssistant } from "@/lib/assistant-context";
+import { useTheme } from "@/lib/theme-context";
 import { formatVND } from "@/lib/format";
 
 interface MonthlyPoint {
@@ -105,32 +106,29 @@ function compactVND(val: number): string {
 }
 
 const AVATAR_PALETTES = [
-  "bg-[#EEF8E4] text-[#3F7A18]",
-  "bg-[#FEF3E2] text-[#B45309]",
-  "bg-[#FEECEF] text-[#BE123C]",
-  "bg-[#EEF2FF] text-[#3730A3]",
-  "bg-[#F1F5F9] text-[#334155]",
-  "bg-[#ECFDF5] text-[#047857]",
+  "bg-[#EEF8E4] dark:bg-[#8AD046]/18 text-[#3F7A18] dark:text-[#A4E465]",
+  "bg-[#FEF3E2] dark:bg-[#F5A446]/18 text-[#B45309] dark:text-[#F8BD73]",
+  "bg-[#FEECEF] dark:bg-rose-500/18 text-[#BE123C] dark:text-rose-300",
+  "bg-[#EEF2FF] dark:bg-blue-500/18 text-[#3730A3] dark:text-blue-300",
+  "bg-[#F1F5F9] dark:bg-white/10 text-[#334155] dark:text-slate-200",
 ];
 
 const BADGE_PALETTES = [
   "bg-[#69B82F] text-white",
-  "bg-[#141517] text-white",
-  "bg-[#F59E0B] text-white",
+  "bg-[#1F2421] dark:bg-[#2F3731] text-white",
+  "bg-[#E59326] text-white",
   "bg-[#2563EB] text-white",
   "bg-[#0F766E] text-white",
-  "bg-[#E11D48] text-white",
 ];
 
 const STATUS_META: Record<string, { label: string; color: string }> = {
-  paid: { label: "Đã thu", color: "text-[#59A821]" },
-  partial: { label: "Đóng 1 phần", color: "text-amber-600" },
-  unpaid: { label: "Chưa đóng", color: "text-[#8C929C]" },
-  overdue: { label: "Quá hạn", color: "text-rose-600" },
+  paid: { label: "Đã thu", color: "text-[var(--accent-lime-ink)]" },
+  partial: { label: "Đóng 1 phần", color: "text-amber-600 dark:text-amber-400" },
+  unpaid: { label: "Chưa đóng", color: "text-[var(--ink-muted)]" },
+  overdue: { label: "Quá hạn", color: "text-rose-600 dark:text-rose-400" },
 };
 
-/* Custom ACRU Segmented Semi-Circular Gauge Arc (nixtio/08 Financial health) */
-function OccupancyGauge({ percent }: { percent: number }) {
+function OccupancyGauge({ percent, isDark }: { percent: number; isDark: boolean }) {
   const segments = 5;
   const filledFloat = (Math.max(0, Math.min(100, percent)) / 100) * segments;
   const cx = 100;
@@ -140,6 +138,7 @@ function OccupancyGauge({ percent }: { percent: number }) {
   const totalDeg = 180;
   const segDeg = (totalDeg - gapDeg * (segments - 1)) / segments;
   const segColors = ["#DFEC4E", "#B6DF48", "#8AD046", "#74C135", "#5EA826"];
+  const emptyColor = isDark ? "#242A26" : "#ECEEEB";
 
   const polarToCartesian = (angleDeg: number) => {
     const rad = (angleDeg * Math.PI) / 180;
@@ -168,7 +167,7 @@ function OccupancyGauge({ percent }: { percent: number }) {
               key={i}
               d={arcPath(startAngle, endAngle)}
               fill="none"
-              stroke={isFilled ? segColors[i] : "#ECEEEB"}
+              stroke={isFilled ? segColors[i] : emptyColor}
               strokeWidth={18}
               strokeLinecap="butt"
             />
@@ -176,10 +175,10 @@ function OccupancyGauge({ percent }: { percent: number }) {
         })}
       </svg>
       <div className="-mt-11 text-center">
-        <p className="text-[22px] font-bold tracking-[-0.025em] text-[#141517] tabular-nums leading-none">
+        <p className="text-[22px] font-bold tracking-[-0.025em] text-[var(--ink-primary)] tabular-nums leading-none">
           {percent}%
         </p>
-        <p className="text-[11px] text-[#8C929C] mt-1">Phòng đang khai thác</p>
+        <p className="text-[11px] text-[var(--ink-muted)] mt-1">Phòng đang khai thác</p>
       </div>
     </div>
   );
@@ -188,6 +187,9 @@ function OccupancyGauge({ percent }: { percent: number }) {
 export default function DashboardPage() {
   const { user } = useAuth();
   const { isOpen: aiOpen, ask } = useAssistant();
+  const { theme } = useTheme();
+  const isDark = theme === "dark";
+
   const [data, setData] = useState<OverviewData | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [activeBarIdx, setActiveBarIdx] = useState<number | null>(null);
@@ -252,12 +254,13 @@ export default function DashboardPage() {
 
   const mixItems = useMemo(() => {
     const m = data?.revenue_mix;
+    const neutralSeg = isDark ? "#333A35" : "#D6D9D4";
     if (!m || !m.total) {
       return [
         { label: "Tiền phòng", pct: 74, color: "#8AD046" },
         { label: "Tiền điện", pct: 16, color: "#E6E646" },
         { label: "Tiền nước", pct: 6, color: "#F5A446" },
-        { label: "Dịch vụ khác", pct: 4, color: "#D6D9D4" },
+        { label: "Dịch vụ khác", pct: 4, color: neutralSeg },
       ];
     }
     const pRoom = Math.round((m.room_fee / m.total) * 100);
@@ -268,16 +271,14 @@ export default function DashboardPage() {
       { label: "Tiền phòng", pct: pRoom, color: "#7CC43B" },
       { label: "Tiền điện", pct: pElec, color: "#E5E342" },
       { label: "Tiền nước", pct: pWater, color: "#F5A446" },
-      { label: "Dịch vụ khác", pct: pOther, color: "#D6D9D4" },
+      { label: "Dịch vụ khác", pct: pOther, color: neutralSeg },
     ];
-  }, [data]);
+  }, [data, isDark]);
 
   const recentInvoices = data?.recent_invoices ?? [];
   const quickRooms = recentInvoices.slice(0, 5);
   const properties = data?.property_breakdown ?? [];
 
-  // Responsive layout guard: when AI Side-Panel is open at 1440px (978px center width),
-  // keep Left Bento Zone spacious and stack Right Rail as a clean 2-col row underneath.
   const outerGridClass = aiOpen
     ? "grid grid-cols-1 2xl:grid-cols-12 gap-4 items-start"
     : "grid grid-cols-1 xl:grid-cols-12 gap-4 items-start";
@@ -286,12 +287,22 @@ export default function DashboardPage() {
     ? "2xl:col-span-4 grid grid-cols-1 md:grid-cols-2 2xl:grid-cols-1 gap-4 min-w-0"
     : "xl:col-span-4 space-y-4 min-w-0";
 
+  const inactiveBarMain = isDark ? "#232825" : "#ECEEEB";
+  const inactiveBarSub = isDark ? "#1E2320" : "#F1F2EF";
+  const gridStroke = isDark ? "rgba(255,255,255,0.06)" : "#F1F2EF";
+  const zeroStroke = isDark ? "rgba(255,255,255,0.12)" : "#E4E6E2";
+  const tickColor = isDark ? "#767E77" : "#9AA0A8";
+  const activeAxisColor = isDark ? "#F2F4F0" : "#141517";
+
   return (
     <div className="space-y-4">
       {error && (
-        <div className="px-4 py-3 rounded-2xl bg-amber-50 border border-amber-200/80 text-amber-900 text-[13px] flex items-center justify-between gap-3">
+        <div className="px-4 py-3 rounded-2xl bg-amber-500/12 border border-amber-500/25 text-amber-800 dark:text-amber-200 text-[13px] flex items-center justify-between gap-3">
           <span>{error}</span>
-          <Link href="/login" className="shrink-0 font-semibold text-[#141517] hover:underline">
+          <Link
+            href="/login"
+            className="shrink-0 font-semibold text-[var(--ink-primary)] hover:underline"
+          >
             Đăng nhập →
           </Link>
         </div>
@@ -301,20 +312,20 @@ export default function DashboardPage() {
       <div className={outerGridClass}>
         {/* ================= LEFT ZONE (8 COLS) ================= */}
         <div className={leftZoneClass}>
-          {/* BAND 1: Hero Cashflow & Balance Overview Card (1:1 ACRU Balance overview) */}
+          {/* BAND 1: Hero Cashflow & Balance Overview Card */}
           <section className="surface-card p-5 lg:p-6">
             <div className="flex flex-wrap items-start justify-between gap-3 mb-4">
               <div>
-                <p className="text-[28px] lg:text-[32px] leading-[36px] font-semibold tracking-[-0.03em] text-[#141517] tabular-nums">
+                <p className="text-[28px] lg:text-[32px] leading-[36px] font-semibold tracking-[-0.03em] text-[var(--ink-primary)] tabular-nums">
                   {data ? formatVND(data.total_profit_6m) : "—"}
                 </p>
-                <p className="text-[12.5px] text-[#8C929C] mt-0.5">
+                <p className="text-[12.5px] text-[var(--ink-muted)] mt-0.5">
                   Lợi nhuận ròng 6 tháng gần nhất
                 </p>
               </div>
 
               <div className="flex flex-wrap items-center gap-3">
-                <div className="flex items-center gap-3 text-[11.5px] text-[#5B616A]">
+                <div className="flex items-center gap-3 text-[11.5px] text-[var(--ink-secondary)]">
                   <span className="inline-flex items-center gap-1.5">
                     <span className="w-2.5 h-2.5 rounded-[3px] bg-[#E5E342]" />
                     Thu nhập
@@ -330,15 +341,14 @@ export default function DashboardPage() {
                 </div>
                 <Link
                   href="/dashboard/reports"
-                  className="inline-flex items-center gap-1 h-8 px-3 rounded-lg bg-[#F5F6F4] hover:bg-[#ECEEEB] text-[12px] font-medium text-[#141517] transition"
+                  className="inline-flex items-center gap-1 h-8 px-3 rounded-lg bg-[var(--bg-subtle)] hover:bg-[var(--bg-hover)] text-[12px] font-medium text-[var(--ink-primary)] transition-colors"
                 >
                   <span>6 tháng</span>
-                  <ChevronRight className="w-3.5 h-3.5 text-[#8C929C]" />
+                  <ChevronRight className="w-3.5 h-3.5 text-[var(--ink-muted)]" />
                 </Link>
               </div>
             </div>
 
-            {/* Chart (8 cols) + Right Summary Stack (4 cols) inside same card */}
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
               <div className="lg:col-span-8 relative min-h-[224px]">
                 {series.length > 0 ? (
@@ -386,7 +396,6 @@ export default function DashboardPage() {
                         </pattern>
                       </defs>
 
-                      {/* Horizontal Hairlines & Clean Round Y-Axis Ticks */}
                       {[
                         { y: 20, label: compactVND(maxIncome) },
                         { y: 65, label: compactVND(Math.round((maxIncome * 2) / 3)) },
@@ -400,7 +409,7 @@ export default function DashboardPage() {
                             y1={tick.y}
                             x2="492"
                             y2={tick.y}
-                            stroke={tick.label === "0" ? "#E4E6E2" : "#F1F2EF"}
+                            stroke={tick.label === "0" ? zeroStroke : gridStroke}
                             strokeWidth="1"
                           />
                           <text
@@ -408,7 +417,7 @@ export default function DashboardPage() {
                             y={tick.y + 4}
                             textAnchor="end"
                             fontSize="10.5"
-                            fill="#9AA0A8"
+                            fill={tickColor}
                             className="tabular-nums"
                           >
                             {tick.label}
@@ -416,7 +425,6 @@ export default function DashboardPage() {
                         </g>
                       ))}
 
-                      {/* Capsule Bars (Inactive Stone Grey vs Active Hatched Lime + Lemon Cap + Amber Expense) */}
                       {series.map((pt, idx) => {
                         const slotW = 444 / series.length;
                         const cx = 44 + slotW * idx + slotW / 2;
@@ -438,7 +446,6 @@ export default function DashboardPage() {
                             onMouseEnter={() => setActiveBarIdx(idx)}
                             onClick={() => setActiveBarIdx(idx)}
                           >
-                            {/* Hover Hit Zone */}
                             <rect
                               x={cx - slotW / 2}
                               y={10}
@@ -446,48 +453,40 @@ export default function DashboardPage() {
                               height={196}
                               fill="transparent"
                             />
-
-                            {/* Top Income Cap */}
                             <rect
                               x={x}
                               y={capY}
                               width={barW}
                               height={capH}
                               rx="7"
-                              fill={isActive ? "#E6E646" : "#F1F2EF"}
+                              fill={isActive ? "#E6E646" : inactiveBarSub}
                               style={{ transition: "fill 180ms ease" }}
                             />
-
-                            {/* Main Profit Bar */}
                             <rect
                               x={x}
                               y={mainY}
                               width={barW}
                               height={mainH}
                               rx="8"
-                              fill={isActive ? "url(#acruHatchLime)" : "#ECEEEB"}
+                              fill={isActive ? "url(#acruHatchLime)" : inactiveBarMain}
                               style={{ transition: "fill 180ms ease" }}
                             />
-
-                            {/* Expense Capsule Below Baseline */}
                             <rect
                               x={x}
                               y={baseline + 4}
                               width={barW}
                               height={expH}
                               rx="7"
-                              fill={isActive ? "url(#acruHatchAmber)" : "#F1F2EF"}
+                              fill={isActive ? "url(#acruHatchAmber)" : inactiveBarSub}
                               style={{ transition: "fill 180ms ease" }}
                             />
-
-                            {/* Month X-Axis Label */}
                             <text
                               x={cx}
                               y={214}
                               textAnchor="middle"
                               fontSize="11"
                               fontWeight={isActive ? "600" : "500"}
-                              fill={isActive ? "#141517" : "#8C929C"}
+                              fill={isActive ? activeAxisColor : tickColor}
                             >
                               {shortMonth(pt.month)}
                             </text>
@@ -496,11 +495,11 @@ export default function DashboardPage() {
                       })}
                     </svg>
 
-                    {/* Floating White ACRU Glass Tooltip — Always Placed Beside Active Bar (Zero Overlap) */}
                     {activePoint && (
                       <div
-                        className="pointer-events-none absolute top-4 bg-white/96 backdrop-blur-xs rounded-xl border border-black/[0.06] shadow-[0_12px_28px_rgba(20,21,23,0.09)] px-3 py-2 text-[11.5px] min-w-[164px] transition-all duration-200"
+                        className="pointer-events-none absolute top-4 rounded-xl border border-[var(--border-strong)] shadow-[0_12px_28px_rgba(0,0,0,0.12)] px-3 py-2 text-[11.5px] min-w-[164px] transition-all duration-200 backdrop-blur-xs"
                         style={{
+                          backgroundColor: "var(--tooltip-bg)",
                           left:
                             selectedIdx >= series.length - 2
                               ? "auto"
@@ -513,34 +512,34 @@ export default function DashboardPage() {
                               : "auto",
                         }}
                       >
-                        <p className="text-[11px] font-semibold text-[#141517] mb-1.5">
+                        <p className="text-[11px] font-semibold text-[var(--ink-primary)] mb-1.5">
                           {formatMonthLabel(activePoint.month)}
                         </p>
                         <div className="space-y-1 tabular-nums">
                           <div className="flex items-center justify-between gap-3">
-                            <span className="inline-flex items-center gap-1.5 text-[#6B7280]">
+                            <span className="inline-flex items-center gap-1.5 text-[var(--ink-secondary)]">
                               <span className="w-1.5 h-1.5 rounded-full bg-[#E5E342]" />
                               Tổng thu
                             </span>
-                            <span className="font-semibold text-[#141517]">
+                            <span className="font-semibold text-[var(--ink-primary)]">
                               {formatVND(activePoint.income)}
                             </span>
                           </div>
                           <div className="flex items-center justify-between gap-3">
-                            <span className="inline-flex items-center gap-1.5 text-[#6B7280]">
+                            <span className="inline-flex items-center gap-1.5 text-[var(--ink-secondary)]">
                               <span className="w-1.5 h-1.5 rounded-full bg-[#7CC43B]" />
                               Lợi nhuận
                             </span>
-                            <span className="font-semibold text-[#141517]">
+                            <span className="font-semibold text-[var(--ink-primary)]">
                               {formatVND(activePoint.profit)}
                             </span>
                           </div>
                           <div className="flex items-center justify-between gap-3">
-                            <span className="inline-flex items-center gap-1.5 text-[#6B7280]">
+                            <span className="inline-flex items-center gap-1.5 text-[var(--ink-secondary)]">
                               <span className="w-1.5 h-1.5 rounded-full bg-[#F5A446]" />
                               Tổng chi
                             </span>
-                            <span className="font-semibold text-[#141517]">
+                            <span className="font-semibold text-[var(--ink-primary)]">
                               {formatVND(activePoint.expense)}
                             </span>
                           </div>
@@ -549,20 +548,19 @@ export default function DashboardPage() {
                     )}
                   </div>
                 ) : (
-                  <div className="h-[220px] flex items-center justify-center text-sm text-[#8C929C]">
+                  <div className="h-[220px] flex items-center justify-center text-sm text-[var(--ink-muted)]">
                     Đang tải biểu đồ dòng tiền...
                   </div>
                 )}
               </div>
 
-              {/* Right Metric Column inside Hero Card (ACRU Total income / expenses / saved) */}
-              <div className="lg:col-span-4 lg:border-l lg:border-black/[0.05] lg:pl-5 flex flex-col justify-between gap-4 py-1">
+              <div className="lg:col-span-4 lg:border-l lg:border-[var(--border-hairline)] lg:pl-5 flex flex-col justify-between gap-4 py-1">
                 <div>
-                  <p className="text-[12px] text-[#8C929C]">Tổng thu 6 tháng</p>
-                  <p className="text-[20px] font-bold tracking-[-0.02em] text-[#141517] tabular-nums whitespace-nowrap mt-0.5">
+                  <p className="text-[12px] text-[var(--ink-muted)]">Tổng thu 6 tháng</p>
+                  <p className="text-[20px] font-bold tracking-[-0.02em] text-[var(--ink-primary)] tabular-nums whitespace-nowrap mt-0.5">
                     {data ? formatVND(data.total_income_6m) : "—"}
                   </p>
-                  <p className="inline-flex items-center gap-1 text-[11.5px] font-medium text-[#59A821] mt-0.5 tabular-nums">
+                  <p className="inline-flex items-center gap-1 text-[11.5px] font-medium text-[var(--accent-lime-ink)] mt-0.5 tabular-nums">
                     <ArrowUpRight className="w-3.5 h-3.5" />
                     {prevProfitDelta !== null
                       ? `${prevProfitDelta >= 0 ? "+" : ""}${prevProfitDelta}% so với tháng trước`
@@ -570,26 +568,26 @@ export default function DashboardPage() {
                   </p>
                 </div>
 
-                <div className="pt-3 border-t border-black/[0.045]">
-                  <p className="text-[12px] text-[#8C929C]">Tổng chi vận hành</p>
-                  <p className="text-[20px] font-bold tracking-[-0.02em] text-[#141517] tabular-nums whitespace-nowrap mt-0.5">
+                <div className="pt-3 border-t border-[var(--border-hairline)]">
+                  <p className="text-[12px] text-[var(--ink-muted)]">Tổng chi vận hành</p>
+                  <p className="text-[20px] font-bold tracking-[-0.02em] text-[var(--ink-primary)] tabular-nums whitespace-nowrap mt-0.5">
                     {data ? formatVND(data.total_expense_6m) : "—"}
                   </p>
-                  <p className="inline-flex items-center gap-1 text-[11.5px] font-medium text-[#D97706] mt-0.5 tabular-nums">
+                  <p className="inline-flex items-center gap-1 text-[11.5px] font-medium text-amber-600 dark:text-amber-400 mt-0.5 tabular-nums">
                     <ArrowDownRight className="w-3.5 h-3.5" />
                     Chiếm {expenseRatio}% tổng thu
                   </p>
                 </div>
 
-                <div className="pt-3 border-t border-black/[0.045]">
-                  <p className="text-[12px] text-[#8C929C]">Công nợ chưa thu</p>
-                  <p className="text-[20px] font-bold tracking-[-0.02em] text-[#141517] tabular-nums whitespace-nowrap mt-0.5">
+                <div className="pt-3 border-t border-[var(--border-hairline)]">
+                  <p className="text-[12px] text-[var(--ink-muted)]">Công nợ chưa thu</p>
+                  <p className="text-[20px] font-bold tracking-[-0.02em] text-[var(--ink-primary)] tabular-nums whitespace-nowrap mt-0.5">
                     {data ? formatVND(data.total_debt) : "—"}
                   </p>
                   <button
                     type="button"
                     onClick={() => void ask("Tháng này còn những phòng nào chưa đóng tiền?")}
-                    className="inline-flex items-center gap-1 text-[11.5px] font-medium text-rose-600 hover:text-rose-700 mt-0.5 transition"
+                    className="inline-flex items-center gap-1 text-[11.5px] font-medium text-rose-600 dark:text-rose-400 hover:opacity-80 mt-0.5 transition-opacity"
                   >
                     <span>
                       {data?.current_month_billing?.unpaid_count ?? 0} phòng cần nhắc đóng
@@ -601,64 +599,62 @@ export default function DashboardPage() {
             </div>
           </section>
 
-          {/* BAND 2: 2 Medium Bento Cards (ACRU Monthly Spending Limit + Optimize Budget Card) */}
+          {/* BAND 2: 2 Medium Bento Cards */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            {/* Left: Tiến độ thu tiền kỳ này (Diagonal-Hatched Lime Progress Bar) */}
             <section className="surface-card p-5 flex flex-col justify-between gap-4">
               <div className="flex items-start justify-between gap-2">
                 <div>
-                  <h2 className="text-[14.5px] font-semibold text-[#141517]">
+                  <h2 className="text-[14.5px] font-semibold text-[var(--ink-primary)]">
                     Tiến độ thu tiền {billingProgress.month}
                   </h2>
-                  <p className="text-[11.5px] text-[#8C929C] mt-0.5">
+                  <p className="text-[11.5px] text-[var(--ink-muted)] mt-0.5">
                     Tỷ lệ hoàn tất hóa đơn kỳ hiện tại
                   </p>
                 </div>
                 <Link
                   href="/dashboard/invoices"
                   title="Mở bảng hóa đơn"
-                  className="w-8 h-8 rounded-lg bg-[#F5F6F4] hover:bg-[#ECEEEB] text-[#5B616A] hover:text-[#141517] flex items-center justify-center transition shrink-0"
+                  className="w-8 h-8 rounded-lg bg-[var(--bg-subtle)] hover:bg-[var(--bg-hover)] text-[var(--ink-secondary)] hover:text-[var(--ink-primary)] flex items-center justify-center transition-colors shrink-0"
                 >
                   <Pencil className="w-3.5 h-3.5" />
                 </Link>
               </div>
 
               <div className="space-y-2">
-                <div className="h-[18px] w-full rounded-md bg-[#ECEEEB] overflow-hidden p-[2px]">
+                <div className="h-[18px] w-full rounded-md bg-[var(--bg-muted-bar)] overflow-hidden p-[2px]">
                   <div
                     className="h-full rounded-[4px] bg-hatch-lime transition-all duration-500"
                     style={{ width: `${Math.max(8, billingProgress.pct)}%` }}
                   />
                 </div>
                 <div className="flex items-center justify-between text-[12px] tabular-nums">
-                  <span className="font-semibold text-[#141517]">
+                  <span className="font-semibold text-[var(--ink-primary)]">
                     {formatVND(billingProgress.collected)}
-                    <span className="font-normal text-[#8C929C] ml-1.5">
+                    <span className="font-normal text-[var(--ink-muted)] ml-1.5">
                       ({billingProgress.pct}%)
                     </span>
                   </span>
-                  <span className="text-[#8C929C]">{formatVND(billingProgress.billed)}</span>
+                  <span className="text-[var(--ink-muted)]">{formatVND(billingProgress.billed)}</span>
                 </div>
               </div>
             </section>
 
-            {/* Right: Trợ lý kiểm tra nhanh (ACRU Optimize your budget + Pastel Pixel Mosaic) */}
             <section className="surface-card p-5 relative overflow-hidden flex flex-col justify-between gap-3">
               <div className="pr-16">
-                <h2 className="text-[14.5px] font-semibold text-[#141517]">
+                <h2 className="text-[14.5px] font-semibold text-[var(--ink-primary)]">
                   Gợi ý xử lý nhanh từ trợ lý
                 </h2>
-                <p className="text-[12px] text-[#6B7280] mt-1 leading-relaxed">
+                <p className="text-[12px] text-[var(--ink-secondary)] mt-1 leading-relaxed">
                   Hiện có{" "}
-                  <strong className="font-semibold text-[#141517]">
+                  <strong className="font-semibold text-[var(--ink-primary)]">
                     {data?.expiring_contracts_30d ?? 0} hợp đồng
                   </strong>{" "}
                   sắp hết hạn,{" "}
-                  <strong className="font-semibold text-[#141517]">
+                  <strong className="font-semibold text-[var(--ink-primary)]">
                     {data?.open_maintenance ?? 0} sự cố
                   </strong>{" "}
                   và{" "}
-                  <strong className="font-semibold text-[#141517]">
+                  <strong className="font-semibold text-[var(--ink-primary)]">
                     {data?.pending_bookings ?? 0} lịch hẹn
                   </strong>{" "}
                   xem phòng.
@@ -669,61 +665,61 @@ export default function DashboardPage() {
                 <button
                   type="button"
                   onClick={() => void ask("Tháng này còn những phòng nào chưa đóng tiền?")}
-                  className="inline-flex items-center gap-1 text-[12.5px] font-semibold text-[#141517] hover:text-[#4B8F1D] transition"
+                  className="inline-flex items-center gap-1 text-[12.5px] font-semibold text-[var(--ink-primary)] hover:text-[var(--accent-lime-ink)] transition-colors"
                 >
-                  <Sparkles className="w-3.5 h-3.5 text-[#69B82F]" />
+                  <Sparkles className="w-3.5 h-3.5 text-[#8AD046]" />
                   <span>Phòng nào chưa đóng tiền tháng này?</span>
                   <ChevronRight className="w-3.5 h-3.5" />
                 </button>
               </div>
 
-              {/* Signature ACRU Soft Pastel Lime/Amber Pixel Mosaic in Bottom-Right */}
+              {/* Pastel Pixel Mosaic Corner */}
               <div
                 aria-hidden="true"
-                className="pointer-events-none absolute right-3 bottom-3 grid grid-cols-4 gap-1 opacity-90"
+                className="pointer-events-none absolute right-3 bottom-3 grid grid-cols-4 gap-1 opacity-85"
               >
-                <span className="w-3.5 h-3.5 rounded-[4px] bg-transparent" />
-                <span className="w-3.5 h-3.5 rounded-[4px] bg-transparent" />
-                <span className="w-3.5 h-3.5 rounded-[4px] bg-transparent" />
-                <span className="w-3.5 h-3.5 rounded-[4px] bg-[#FBD4A2]" />
+                <span className="w-3.5 h-3.5 rounded-[4px]" />
+                <span className="w-3.5 h-3.5 rounded-[4px]" />
+                <span className="w-3.5 h-3.5 rounded-[4px]" />
+                <span className="w-3.5 h-3.5 rounded-[4px] bg-[#F5A446]/45" />
 
-                <span className="w-3.5 h-3.5 rounded-[4px] bg-transparent" />
-                <span className="w-3.5 h-3.5 rounded-[4px] bg-transparent" />
-                <span className="w-3.5 h-3.5 rounded-[4px] bg-[#ECEEEB]" />
-                <span className="w-3.5 h-3.5 rounded-[4px] bg-[#F7B96E]" />
+                <span className="w-3.5 h-3.5 rounded-[4px]" />
+                <span className="w-3.5 h-3.5 rounded-[4px]" />
+                <span className="w-3.5 h-3.5 rounded-[4px] bg-[var(--bg-muted-bar)]" />
+                <span className="w-3.5 h-3.5 rounded-[4px] bg-[#F5A446]/75" />
 
-                <span className="w-3.5 h-3.5 rounded-[4px] bg-transparent" />
-                <span className="w-3.5 h-3.5 rounded-[4px] bg-[#DDF1B5]" />
-                <span className="w-3.5 h-3.5 rounded-[4px] bg-[#BEE67D]" />
-                <span className="w-3.5 h-3.5 rounded-[4px] bg-[#9ED95A]" />
+                <span className="w-3.5 h-3.5 rounded-[4px]" />
+                <span className="w-3.5 h-3.5 rounded-[4px] bg-[#8AD046]/35" />
+                <span className="w-3.5 h-3.5 rounded-[4px] bg-[#8AD046]/60" />
+                <span className="w-3.5 h-3.5 rounded-[4px] bg-[#8AD046]/85" />
 
-                <span className="w-3.5 h-3.5 rounded-[4px] bg-[#EFF6DF]" />
-                <span className="w-3.5 h-3.5 rounded-[4px] bg-[#CFEBA0]" />
-                <span className="w-3.5 h-3.5 rounded-[4px] bg-[#AADF67]" />
+                <span className="w-3.5 h-3.5 rounded-[4px] bg-[#8AD046]/20" />
+                <span className="w-3.5 h-3.5 rounded-[4px] bg-[#8AD046]/45" />
+                <span className="w-3.5 h-3.5 rounded-[4px] bg-[#8AD046]/75" />
                 <span className="w-3.5 h-3.5 rounded-[4px] bg-[#8AD046]" />
               </div>
             </section>
           </div>
 
-          {/* BAND 3: 3 Compact Bottom Analytics Cards (Cost Analysis + Occupancy Gauge + Property Tracker) */}
+          {/* BAND 3: 3 Compact Bottom Analytics Cards */}
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-            {/* Card 3A: Cơ cấu nguồn thu (ACRU Cost analysis) */}
             <section className="surface-card p-5 flex flex-col justify-between gap-3.5">
               <div className="flex items-start justify-between gap-2">
                 <div>
-                  <h2 className="text-[14px] font-semibold text-[#141517]">Cơ cấu nguồn thu</h2>
-                  <p className="text-[11px] text-[#8C929C]">Tỷ trọng trên hóa đơn</p>
+                  <h2 className="text-[14px] font-semibold text-[var(--ink-primary)]">
+                    Cơ cấu nguồn thu
+                  </h2>
+                  <p className="text-[11px] text-[var(--ink-muted)]">Tỷ trọng trên hóa đơn</p>
                 </div>
-                <span className="text-[11px] font-medium px-2 py-0.5 rounded-md bg-[#F5F6F4] text-[#5B616A]">
+                <span className="text-[11px] font-medium px-2 py-0.5 rounded-md bg-[var(--bg-subtle)] text-[var(--ink-secondary)]">
                   6 kỳ
                 </span>
               </div>
 
               <div>
-                <p className="text-[20px] font-bold tracking-[-0.02em] text-[#141517] tabular-nums whitespace-nowrap">
+                <p className="text-[20px] font-bold tracking-[-0.02em] text-[var(--ink-primary)] tabular-nums whitespace-nowrap">
                   {data?.revenue_mix ? formatVND(data.revenue_mix.total) : "—"}
                 </p>
-                {/* Segmented Pill Bar */}
                 <div className="mt-2.5 flex items-center gap-1 h-4">
                   {mixItems.map((seg) => (
                     <div
@@ -745,47 +741,49 @@ export default function DashboardPage() {
                     key={seg.label}
                     className="flex items-center justify-between text-[12px] tabular-nums"
                   >
-                    <span className="inline-flex items-center gap-2 text-[#5B616A]">
+                    <span className="inline-flex items-center gap-2 text-[var(--ink-secondary)]">
                       <span
                         className="w-2 h-2 rounded-[2px] shrink-0"
                         style={{ backgroundColor: seg.color }}
                       />
                       {seg.label}
                     </span>
-                    <span className="font-semibold text-[#141517]">{seg.pct}%</span>
+                    <span className="font-semibold text-[var(--ink-primary)]">{seg.pct}%</span>
                   </div>
                 ))}
               </div>
             </section>
 
-            {/* Card 3B: Tỷ lệ lấp đầy (ACRU Financial health segmented semi-circular arc gauge) */}
             <section className="surface-card p-5 flex flex-col justify-between gap-2">
               <div className="flex items-start justify-between gap-2">
                 <div>
-                  <h2 className="text-[14px] font-semibold text-[#141517]">Tỷ lệ lấp đầy</h2>
-                  <p className="text-[11px] text-[#8C929C]">Hiện trạng toàn khu</p>
+                  <h2 className="text-[14px] font-semibold text-[var(--ink-primary)]">
+                    Tỷ lệ lấp đầy
+                  </h2>
+                  <p className="text-[11px] text-[var(--ink-muted)]">Hiện trạng toàn khu</p>
                 </div>
-                <span className="text-[11px] font-medium px-2 py-0.5 rounded-md bg-[#F5F6F4] text-[#5B616A] tabular-nums">
+                <span className="text-[11px] font-medium px-2 py-0.5 rounded-md bg-[var(--bg-subtle)] text-[var(--ink-secondary)] tabular-nums">
                   {data?.total_rooms ?? 0} phòng
                 </span>
               </div>
 
-              <OccupancyGauge percent={data?.occupancy_rate ?? 0} />
+              <OccupancyGauge percent={data?.occupancy_rate ?? 0} isDark={isDark} />
 
-              <p className="text-[11.5px] text-[#6B7280] text-center leading-snug pt-1 tabular-nums">
+              <p className="text-[11.5px] text-[var(--ink-secondary)] text-center leading-snug pt-1 tabular-nums">
                 {data
                   ? `${data.occupied_rooms} phòng đang ở · ${data.available_rooms} phòng sẵn sàng đón khách`
                   : "Đang tải số liệu phòng"}
               </p>
             </section>
 
-            {/* Card 3C: Tình trạng khu trọ (ACRU Goal tracker with mini hatched bars) */}
             <section className="surface-card p-5 flex flex-col justify-between gap-3">
               <div className="flex items-center justify-between gap-2">
-                <h2 className="text-[14px] font-semibold text-[#141517]">Theo dõi khu trọ</h2>
+                <h2 className="text-[14px] font-semibold text-[var(--ink-primary)]">
+                  Theo dõi khu trọ
+                </h2>
                 <Link
                   href="/dashboard/floor-plan"
-                  className="inline-flex items-center gap-1 text-[11px] font-medium px-2.5 py-1 rounded-lg bg-[#F5F6F4] hover:bg-[#ECEEEB] text-[#141517] transition"
+                  className="inline-flex items-center gap-1 text-[11px] font-medium px-2.5 py-1 rounded-lg bg-[var(--bg-subtle)] hover:bg-[var(--bg-hover)] text-[var(--ink-primary)] transition-colors"
                 >
                   <Plus className="w-3 h-3" />
                   <span>Sơ đồ</span>
@@ -799,25 +797,21 @@ export default function DashboardPage() {
                       ? Math.round((prop.occupied_rooms / prop.total_rooms) * 100)
                       : 0;
                   return (
-                    <Link
-                      key={prop.id}
-                      href="/dashboard/floor-plan"
-                      className="block group"
-                    >
+                    <Link key={prop.id} href="/dashboard/floor-plan" className="block group">
                       <div className="flex items-center gap-2.5">
-                        <div className="w-8 h-8 rounded-xl bg-[#F5F6F4] group-hover:bg-[#EFF8E6] text-[#141517] flex items-center justify-center shrink-0 transition">
-                          <Building2 className="w-4 h-4 text-[#5B616A] group-hover:text-[#4B8F1D]" />
+                        <div className="w-8 h-8 rounded-xl bg-[var(--bg-subtle)] group-hover:bg-[var(--accent-lime-soft)] flex items-center justify-center shrink-0 transition-colors">
+                          <Building2 className="w-4 h-4 text-[var(--ink-secondary)] group-hover:text-[var(--accent-lime-ink)]" />
                         </div>
                         <div className="flex-1 min-w-0">
                           <div className="flex items-center justify-between gap-2 text-[12px]">
-                            <span className="font-medium text-[#141517] truncate">
+                            <span className="font-medium text-[var(--ink-primary)] truncate">
                               {prop.name}
                             </span>
-                            <span className="text-[11px] font-semibold text-[#5B616A] tabular-nums shrink-0">
+                            <span className="text-[11px] font-semibold text-[var(--ink-secondary)] tabular-nums shrink-0">
                               {prop.occupied_rooms}/{prop.total_rooms}
                             </span>
                           </div>
-                          <div className="h-2 w-full rounded-full bg-[#ECEEEB] overflow-hidden mt-1.5">
+                          <div className="h-2 w-full rounded-full bg-[var(--bg-muted-bar)] overflow-hidden mt-1.5">
                             <div
                               className={`h-full rounded-full ${
                                 idx % 2 === 0 ? "bg-hatch-lime" : "bg-hatch-amber"
@@ -831,13 +825,12 @@ export default function DashboardPage() {
                   );
                 })}
 
-                {/* Operational Health Row */}
                 <Link
                   href="/dashboard/contracts"
-                  className="flex items-center justify-between pt-2 border-t border-black/[0.045] text-[12px] text-[#5B616A] hover:text-[#141517] transition"
+                  className="flex items-center justify-between pt-2 border-t border-[var(--border-hairline)] text-[12px] text-[var(--ink-secondary)] hover:text-[var(--ink-primary)] transition-colors"
                 >
                   <span>Hợp đồng sắp gia hạn (30 ngày)</span>
-                  <span className="font-semibold text-amber-700 bg-amber-50 px-2 py-0.5 rounded-full tabular-nums">
+                  <span className="font-semibold text-amber-700 dark:text-amber-300 bg-amber-500/15 px-2 py-0.5 rounded-full tabular-nums">
                     {data?.expiring_contracts_30d ?? 0}
                   </span>
                 </Link>
@@ -846,47 +839,43 @@ export default function DashboardPage() {
           </div>
         </div>
 
-        {/* ================= RIGHT RAIL (4 COLS — EXACT ACRU MY CARD + TRANSACTIONS) ================= */}
+        {/* ================= RIGHT RAIL (4 COLS) ================= */}
         <div className={rightZoneClass}>
-          {/* CARD R1: Quỹ thu tiền (Tactile Lime Visa/VietQR Card + 5 Quick Actions + Avatar Strip) */}
           <section className="surface-card p-5 space-y-4">
             <div className="flex items-center justify-between gap-2">
               <div>
-                <h2 className="text-[15px] font-semibold text-[#141517]">Quỹ thu tiền</h2>
-                <p className="text-[11.5px] text-[#8C929C]">Tài khoản nhận tiền phòng & cọc</p>
+                <h2 className="text-[15px] font-semibold text-[var(--ink-primary)]">Quỹ thu tiền</h2>
+                <p className="text-[11.5px] text-[var(--ink-muted)]">
+                  Tài khoản nhận tiền phòng & cọc
+                </p>
               </div>
               <Link
                 href="/dashboard/cashflow"
-                className="inline-flex items-center gap-1 h-8 px-2.5 rounded-lg bg-[#F5F6F4] hover:bg-[#ECEEEB] text-[12px] font-medium text-[#141517] transition"
+                className="inline-flex items-center gap-1 h-8 px-2.5 rounded-lg bg-[var(--bg-subtle)] hover:bg-[var(--bg-hover)] text-[12px] font-medium text-[var(--ink-primary)] transition-colors"
               >
                 <Plus className="w-3.5 h-3.5" />
                 <span>Ghi thu</span>
               </Link>
             </div>
 
-            {/* Tactile Organic Lime Card + Peeking Secondary Deposit Card (1:1 ACRU My card) */}
             <div className="relative flex items-stretch gap-2.5 overflow-hidden">
-              {/* Primary Lime Card */}
               <div
                 className="relative flex-1 min-w-0 rounded-[18px] p-4 text-white overflow-hidden select-none"
                 style={{
-                  background:
-                    "linear-gradient(135deg, #9BE052 0%, #7AC538 52%, #5AA622 100%)",
+                  background: "linear-gradient(135deg, #9BE052 0%, #7AC538 52%, #5AA622 100%)",
                 }}
               >
-                {/* Soft Specular Light Curve */}
                 <div
                   aria-hidden="true"
                   className="pointer-events-none absolute -top-10 -right-10 w-36 h-36 rounded-full bg-white/20 blur-2xl"
                 />
                 <div className="relative flex items-center justify-between">
                   <span className="text-[11px] font-medium text-white/90">Tài khoản thu hộ</span>
-                  <span className="text-[13px] font-extrabold tracking-wider italic text-white">
+                  <span className="text-[13px] font-extrabold tracking-wider text-white">
                     VIETQR
                   </span>
                 </div>
 
-                {/* Metallic EMV Chip SVG */}
                 <div className="relative my-4 flex items-center justify-between">
                   <svg width="32" height="24" viewBox="0 0 32 24" fill="none">
                     <rect
@@ -925,17 +914,15 @@ export default function DashboardPage() {
                 </div>
               </div>
 
-              {/* Peeking Secondary Frosted Card ("Quỹ cọc") */}
-              <div className="w-[56px] shrink-0 rounded-[18px] bg-[#F1F2EE] border border-black/[0.05] px-2.5 py-3.5 flex flex-col justify-between overflow-hidden select-none">
-                <span className="text-[9.5px] font-medium text-[#7A818B] whitespace-nowrap">
+              <div className="w-[56px] shrink-0 rounded-[18px] bg-[var(--bg-subtle)] border border-[var(--border-hairline)] px-2.5 py-3.5 flex flex-col justify-between overflow-hidden select-none">
+                <span className="text-[9.5px] font-medium text-[var(--ink-muted)] whitespace-nowrap">
                   Quỹ cọc
                 </span>
-                <div className="w-6 h-4 rounded-[3px] bg-[#D9DCD6]" />
-                <span className="text-[10px] text-[#8C929C] tabular-nums">••42</span>
+                <div className="w-6 h-4 rounded-[3px] bg-[var(--bg-muted-bar)]" />
+                <span className="text-[10px] text-[var(--ink-muted)] tabular-nums">••42</span>
               </div>
             </div>
 
-            {/* 5 Square Quick-Action Tiles (EXACT ACRU Top up / Send / Request / History / More) */}
             <div className="grid grid-cols-5 gap-2 pt-0.5">
               {[
                 { href: "/dashboard/invoices", label: "Thu tiền", icon: CreditCard },
@@ -951,10 +938,10 @@ export default function DashboardPage() {
                     href={act.href}
                     className="group flex flex-col items-center gap-1.5"
                   >
-                    <span className="w-full aspect-square max-w-[46px] rounded-2xl bg-white border border-black/[0.06] group-hover:border-[#141517]/20 group-hover:bg-[#F5F6F4] flex items-center justify-center text-[#374151] group-hover:text-[#141517] transition">
+                    <span className="w-full aspect-square max-w-[46px] rounded-2xl bg-[var(--bg-surface)] border border-[var(--border-hairline)] group-hover:border-[var(--border-strong)] group-hover:bg-[var(--bg-subtle)] flex items-center justify-center text-[var(--ink-secondary)] group-hover:text-[var(--ink-primary)] transition-colors">
                       <Icon className="w-[17px] h-[17px]" />
                     </span>
-                    <span className="text-[11px] font-medium text-[#5B616A] group-hover:text-[#141517] truncate">
+                    <span className="text-[11px] font-medium text-[var(--ink-secondary)] group-hover:text-[var(--ink-primary)] truncate">
                       {act.label}
                     </span>
                   </Link>
@@ -962,15 +949,14 @@ export default function DashboardPage() {
               })}
             </div>
 
-            {/* Quick-Remind Room Strip (EXACT ACRU Quick payment avatar row) */}
-            <div className="pt-2 border-t border-black/[0.045]">
+            <div className="pt-2 border-t border-[var(--border-hairline)]">
               <div className="flex items-center justify-between mb-2.5">
-                <span className="text-[12.5px] font-semibold text-[#141517]">
+                <span className="text-[12.5px] font-semibold text-[var(--ink-primary)]">
                   Tra nhanh theo phòng
                 </span>
                 <Link
                   href="/dashboard/invoices"
-                  className="text-[#8C929C] hover:text-[#141517] transition"
+                  className="text-[var(--ink-muted)] hover:text-[var(--ink-primary)] transition-colors"
                   aria-label="Xem tất cả phòng"
                 >
                   <MoreHorizontal className="w-4 h-4" />
@@ -992,18 +978,18 @@ export default function DashboardPage() {
                       title={`Hỏi trợ lý về phòng ${inv.room_code} (${inv.tenant_name})`}
                     >
                       <span
-                        className={`relative w-10 h-10 rounded-full flex items-center justify-center text-[11px] font-bold transition group-hover:scale-105 ${
+                        className={`relative w-10 h-10 rounded-full flex items-center justify-center text-[11px] font-bold transition-transform group-hover:scale-105 ${
                           AVATAR_PALETTES[idx % AVATAR_PALETTES.length]
                         }`}
                       >
                         {inv.room_code}
                         <span
-                          className={`absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 rounded-full ring-2 ring-white ${
+                          className={`absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 rounded-full ring-2 ring-[var(--bg-surface)] ${
                             isUnpaid ? "bg-rose-500" : "bg-[#7CC43B]"
                           }`}
                         />
                       </span>
-                      <span className="text-[11px] text-[#5B616A] group-hover:text-[#141517] truncate max-w-full">
+                      <span className="text-[11px] text-[var(--ink-secondary)] group-hover:text-[var(--ink-primary)] truncate max-w-full">
                         {inv.tenant_name.split(" ").slice(-1)[0]}
                       </span>
                     </button>
@@ -1013,24 +999,23 @@ export default function DashboardPage() {
             </div>
           </section>
 
-          {/* CARD R2: Giao dịch gần đây (EXACT ACRU Transaction history — airy 54px rows) */}
           <section className="surface-card p-5">
             <div className="flex items-center justify-between mb-3">
-              <h2 className="text-[15px] font-semibold text-[#141517]">Hóa đơn gần đây</h2>
+              <h2 className="text-[15px] font-semibold text-[var(--ink-primary)]">Hóa đơn gần đây</h2>
               <Link
                 href="/dashboard/invoices"
-                className="inline-flex items-center gap-1 text-[11.5px] font-medium px-2.5 py-1 rounded-lg bg-[#F5F6F4] hover:bg-[#ECEEEB] text-[#5B616A] hover:text-[#141517] transition"
+                className="inline-flex items-center gap-1 text-[11.5px] font-medium px-2.5 py-1 rounded-lg bg-[var(--bg-subtle)] hover:bg-[var(--bg-hover)] text-[var(--ink-secondary)] hover:text-[var(--ink-primary)] transition-colors"
               >
                 <span>Tất cả</span>
                 <ChevronRight className="w-3 h-3" />
               </Link>
             </div>
 
-            <div className="divide-y divide-[#F1F3F0]">
+            <div className="divide-y divide-[var(--border-hairline)]">
               {recentInvoices.slice(0, 5).map((inv, idx) => {
                 const meta = STATUS_META[inv.status] ?? {
                   label: inv.status,
-                  color: "text-[#8C929C]",
+                  color: "text-[var(--ink-muted)]",
                 };
                 const isPaid = inv.status === "paid";
                 const displayAmount = isPaid ? inv.total_amount : inv.debt_amount || inv.total_amount;
@@ -1038,7 +1023,7 @@ export default function DashboardPage() {
                   <Link
                     key={inv.id}
                     href="/dashboard/invoices"
-                    className="py-2.5 flex items-center justify-between gap-3 group hover:bg-[#FAFBF9] -mx-2 px-2 rounded-xl transition"
+                    className="py-2.5 flex items-center justify-between gap-3 group hover:bg-[var(--bg-subtle)] -mx-2 px-2 rounded-xl transition-colors"
                   >
                     <div className="flex items-center gap-3 min-w-0">
                       <div
@@ -1049,17 +1034,17 @@ export default function DashboardPage() {
                         {inv.room_code}
                       </div>
                       <div className="min-w-0">
-                        <p className="text-[13px] font-semibold text-[#141517] truncate">
+                        <p className="text-[13px] font-semibold text-[var(--ink-primary)] truncate">
                           Phòng {inv.room_code} · {inv.tenant_name}
                         </p>
-                        <p className="text-[11px] text-[#8C929C] truncate">
+                        <p className="text-[11px] text-[var(--ink-muted)] truncate">
                           {formatMonthLabel(inv.billing_month)}
                         </p>
                       </div>
                     </div>
 
                     <div className="text-right shrink-0">
-                      <p className="text-[13px] font-semibold text-[#141517] tabular-nums">
+                      <p className="text-[13px] font-semibold text-[var(--ink-primary)] tabular-nums">
                         {isPaid ? "+" : ""} {formatVND(displayAmount)}
                       </p>
                       <p className={`text-[11px] font-medium ${meta.color}`}>{meta.label}</p>
@@ -1069,8 +1054,8 @@ export default function DashboardPage() {
               })}
 
               {recentInvoices.length === 0 && (
-                <div className="py-8 text-center text-xs text-[#8C929C] flex flex-col items-center gap-2">
-                  <Wallet className="w-5 h-5 text-[#C2C6CE]" />
+                <div className="py-8 text-center text-xs text-[var(--ink-muted)] flex flex-col items-center gap-2">
+                  <Wallet className="w-5 h-5 opacity-40" />
                   <span>Chưa có hóa đơn gần đây</span>
                 </div>
               )}

@@ -68,10 +68,12 @@ function formatCellValue(col: string, val: unknown): string {
 }
 
 const CHIP_TONES: Record<string, string> = {
-  danger: "bg-rose-50/90 text-rose-800 border-rose-200/80 hover:bg-rose-100/80",
-  warn: "bg-amber-50/90 text-amber-800 border-amber-200/80 hover:bg-amber-100/80",
-  ok: "bg-[#EFF8E6] text-[#3F7A18] border-[#CFE8B5] hover:bg-[#E3F3D3]",
-  neutral: "bg-white text-[#374151] border-[#E5E2D8] hover:bg-[#EFECE4]",
+  danger:
+    "bg-rose-500/10 text-rose-700 dark:text-rose-300 border-rose-500/25 hover:bg-rose-500/18",
+  warn: "bg-amber-500/10 text-amber-700 dark:text-amber-300 border-amber-500/25 hover:bg-amber-500/18",
+  ok: "bg-[var(--accent-lime-soft)] text-[var(--accent-lime-ink)] border-[#8AD046]/30 hover:opacity-90",
+  neutral:
+    "bg-[var(--bg-surface)] text-[var(--ink-primary)] border-[var(--border-strong)] hover:bg-[var(--bg-subtle)]",
 };
 
 export function AiSidePanel() {
@@ -109,21 +111,21 @@ export function AiSidePanel() {
           animate={{ width: 392, opacity: 1 }}
           exit={{ width: 0, opacity: 0 }}
           transition={{ type: "spring", stiffness: 320, damping: 34 }}
-          className="hidden lg:flex flex-col shrink-0 sticky top-0 h-screen bg-[#FAF9F5] border-l border-[#E6E3D9] overflow-hidden z-30"
+          className="hidden lg:flex flex-col shrink-0 sticky top-0 h-screen bg-[var(--bg-assistant)] border-l border-[var(--border-hairline)] overflow-hidden z-30 transition-colors"
           aria-label="Ngăn trợ lý tra cứu"
         >
           <div className="w-[392px] h-full flex flex-col">
-            {/* Calm Editorial Header (Claude Desktop tone) */}
-            <div className="h-[68px] px-5 border-b border-[#EAE7DD] flex items-center justify-between shrink-0">
+            {/* Calm Editorial Header */}
+            <div className="h-[68px] px-5 border-b border-[var(--border-hairline)] flex items-center justify-between shrink-0">
               <div className="flex items-center gap-2.5">
-                <div className="w-7 h-7 rounded-full bg-[#EFF8E6] text-[#4B8F1D] border border-[#D4EAB9] flex items-center justify-center">
+                <div className="w-7 h-7 rounded-full bg-[var(--accent-lime-soft)] text-[var(--accent-lime-ink)] border border-[#8AD046]/30 flex items-center justify-center">
                   <Sparkles className="w-3.5 h-3.5" />
                 </div>
                 <div>
-                  <p className="text-[14px] font-semibold text-[#141517] leading-tight">
+                  <p className="text-[14px] font-semibold text-[var(--ink-primary)] leading-tight">
                     Trợ lý sổ sách
                   </p>
-                  <p className="text-[11px] text-[#7D796F]">
+                  <p className="text-[11px] text-[var(--ink-muted)]">
                     Hỏi nhanh phòng, công nợ và thu chi
                   </p>
                 </div>
@@ -133,7 +135,7 @@ export function AiSidePanel() {
                   <button
                     onClick={clearMessages}
                     title="Cuộc trò chuyện mới"
-                    className="p-1.5 rounded-lg text-[#7D796F] hover:text-[#141517] hover:bg-[#EFECE4] transition"
+                    className="p-1.5 rounded-lg text-[var(--ink-muted)] hover:text-[var(--ink-primary)] hover:bg-[var(--bg-assistant-bubble)] transition-colors"
                   >
                     <RotateCcw className="w-4 h-4" />
                   </button>
@@ -141,7 +143,7 @@ export function AiSidePanel() {
                 <button
                   onClick={closePanel}
                   title="Đóng ngăn trợ lý (Esc)"
-                  className="p-1.5 rounded-lg text-[#7D796F] hover:text-[#141517] hover:bg-[#EFECE4] transition"
+                  className="p-1.5 rounded-lg text-[var(--ink-muted)] hover:text-[var(--ink-primary)] hover:bg-[var(--bg-assistant-bubble)] transition-colors"
                 >
                   <X className="w-4 h-4" />
                 </button>
@@ -153,22 +155,22 @@ export function AiSidePanel() {
               {messages.length === 0 ? (
                 <div className="space-y-4 pt-3">
                   <div className="space-y-1.5">
-                    <p className="text-[16px] font-semibold text-[#141517] tracking-[-0.015em]">
+                    <p className="text-[16px] font-semibold text-[var(--ink-primary)] tracking-[-0.015em]">
                       Bạn muốn kiểm tra nhanh điều gì?
                     </p>
-                    <p className="text-[12.5px] text-[#6B6860] leading-relaxed">
+                    <p className="text-[12.5px] text-[var(--ink-secondary)] leading-relaxed">
                       Kết quả hiển thị song song với bảng điều khiển và đính kèm sẵn thẻ nguồn để mở ngay phòng hoặc hóa đơn liên quan.
                     </p>
                   </div>
                   <div className="space-y-2">
-                    <p className="text-[11px] font-medium uppercase tracking-wider text-[#928E84]">
+                    <p className="text-[11.5px] font-medium text-[var(--ink-muted)]">
                       Câu hỏi thường dùng
                     </p>
                     {QUICK_PROMPTS.map((q) => (
                       <button
                         key={q}
                         onClick={() => void ask(q)}
-                        className="w-full text-left px-3.5 py-2.5 rounded-2xl bg-white border border-[#E6E3D9] hover:border-[#C5C0B2] text-[13px] text-[#1F2937] transition"
+                        className="w-full text-left px-3.5 py-2.5 rounded-2xl bg-[var(--bg-surface)] border border-[var(--border-hairline)] hover:border-[var(--border-strong)] text-[13px] text-[var(--ink-primary)] transition-colors"
                       >
                         {q}
                       </button>
@@ -180,17 +182,18 @@ export function AiSidePanel() {
                   <div key={m.id} className="space-y-2.5">
                     {m.role === "user" ? (
                       <div className="flex justify-end">
-                        <div className="max-w-[88%] px-3.5 py-2.5 rounded-2xl rounded-br-md bg-[#EFECE4] text-[#141517] text-[13px] leading-relaxed font-medium">
+                        <div className="max-w-[88%] px-3.5 py-2.5 rounded-2xl rounded-br-md bg-[var(--bg-assistant-bubble)] text-[var(--ink-primary)] text-[13px] leading-relaxed font-medium">
                           {m.content}
                         </div>
                       </div>
                     ) : (
                       <div className="space-y-3">
-                        <p className="text-[13.5px] text-[#1F2937] leading-relaxed">{m.content}</p>
+                        <p className="text-[13.5px] text-[var(--ink-primary)] leading-relaxed">
+                          {m.content}
+                        </p>
 
-                        {/* Crisp 2-Column Editorial Result List */}
                         {m.rows && m.rows.length > 0 && m.columns && m.columns.length > 0 && (
-                          <div className="rounded-2xl bg-white border border-[#E6E3D9] divide-y divide-[#F2F0EA] overflow-hidden">
+                          <div className="rounded-2xl bg-[var(--bg-surface)] border border-[var(--border-hairline)] divide-y divide-[var(--border-hairline)] overflow-hidden">
                             {m.rows.slice(0, 6).map((row, rIdx) => {
                               const cols = m.columns!;
                               const metricCol =
@@ -214,11 +217,11 @@ export function AiSidePanel() {
                                   className="px-3.5 py-2.5 flex items-center justify-between gap-3"
                                 >
                                   <div className="min-w-0">
-                                    <p className="text-[13px] font-semibold text-[#141517] truncate">
+                                    <p className="text-[13px] font-semibold text-[var(--ink-primary)] truncate">
                                       {displayTitle}
                                     </p>
                                     {metaCols.length > 0 && (
-                                      <p className="text-[11.5px] text-[#7D796F] truncate mt-0.5">
+                                      <p className="text-[11.5px] text-[var(--ink-muted)] truncate mt-0.5">
                                         {metaCols
                                           .map((mc) => formatCellValue(mc, row[mc]))
                                           .filter((v) => v !== "—")
@@ -228,10 +231,10 @@ export function AiSidePanel() {
                                   </div>
                                   {metricCol && metricCol !== titleCol && (
                                     <div className="text-right shrink-0">
-                                      <p className="text-[13px] font-semibold text-[#141517] tabular-nums">
+                                      <p className="text-[13px] font-semibold text-[var(--ink-primary)] tabular-nums">
                                         {formatCellValue(metricCol, row[metricCol])}
                                       </p>
-                                      <p className="text-[10.5px] text-[#8C887E]">
+                                      <p className="text-[10.5px] text-[var(--ink-muted)]">
                                         {COL_LABELS[metricCol] || metricCol}
                                       </p>
                                     </div>
@@ -242,10 +245,9 @@ export function AiSidePanel() {
                           </div>
                         )}
 
-                        {/* Perplexity-Style Clickable Source Chips */}
                         {m.sources && m.sources.length > 0 && (
                           <div className="space-y-1.5">
-                            <p className="text-[11px] font-medium text-[#8C887E]">
+                            <p className="text-[11px] font-medium text-[var(--ink-muted)]">
                               Nguồn liên quan
                             </p>
                             <div className="flex flex-wrap gap-1.5">
@@ -253,7 +255,7 @@ export function AiSidePanel() {
                                 <Link
                                   key={`${src.label}-${idx}`}
                                   href={src.href}
-                                  className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11.5px] font-medium border transition ${
+                                  className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11.5px] font-medium border transition-colors ${
                                     CHIP_TONES[src.tone || "neutral"]
                                   }`}
                                 >
@@ -274,34 +276,34 @@ export function AiSidePanel() {
               )}
 
               {loading && (
-                <div className="flex items-center gap-2 text-xs text-[#7D796F] pt-1">
+                <div className="flex items-center gap-2 text-xs text-[var(--ink-muted)] pt-1">
                   <Loader2 className="w-3.5 h-3.5 animate-spin" />
                   <span>Đang đối chiếu sổ sách...</span>
                 </div>
               )}
             </div>
 
-            {/* Perplexity-Inspired Elevated Warm Composer */}
-            <div className="p-4 border-t border-[#EAE7DD] bg-[#FAF9F5]">
+            {/* Perplexity-Inspired Elevated Composer */}
+            <div className="p-4 border-t border-[var(--border-hairline)] bg-[var(--bg-assistant)]">
               <form
                 onSubmit={onSubmit}
-                className="rounded-2xl bg-white border border-[#DFDCD2] focus-within:border-[#141517]/50 p-2.5 shadow-[0_2px_8px_rgba(20,21,23,0.03)] transition"
+                className="rounded-2xl bg-[var(--bg-surface)] border border-[var(--border-strong)] p-2.5 transition-colors"
               >
                 <input
                   ref={inputRef}
                   value={input}
                   onChange={(e) => setInput(e.target.value)}
                   placeholder="Hỏi bất cứ điều gì về nhà trọ..."
-                  className="w-full px-1.5 pb-2 bg-transparent text-[13px] text-[#141517] placeholder:text-[#9A968C] focus:outline-none"
+                  className="w-full px-1.5 pb-2 bg-transparent text-[13px] text-[var(--ink-primary)] placeholder:text-[var(--ink-muted)] focus:outline-none"
                 />
-                <div className="flex items-center justify-between pt-1 border-t border-[#F3F1EB]">
-                  <span className="text-[11px] text-[#8C887E] px-1">
+                <div className="flex items-center justify-between pt-1.5 border-t border-[var(--border-hairline)]">
+                  <span className="text-[11px] text-[var(--ink-muted)] px-1">
                     Trực tiếp trên sổ sách thực tế
                   </span>
                   <button
                     type="submit"
                     disabled={loading || !input.trim()}
-                    className="w-7 h-7 rounded-full bg-[#141517] text-white flex items-center justify-center hover:bg-[#2A2C30] disabled:opacity-30 transition shrink-0"
+                    className="w-7 h-7 rounded-full bg-[var(--btn-primary-bg)] text-[var(--btn-primary-fg)] flex items-center justify-center disabled:opacity-30 transition-colors shrink-0"
                     aria-label="Gửi câu hỏi"
                   >
                     <ArrowUp className="w-3.5 h-3.5" />

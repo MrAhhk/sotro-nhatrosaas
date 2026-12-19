@@ -31,11 +31,11 @@ import { useAuth } from "@/lib/auth-context";
 import { useRealtimeNotifications } from "@/lib/useRealtimeNotifications";
 import { AssistantProvider, useAssistant } from "@/lib/assistant-context";
 import { AiSidePanel } from "./AiSidePanel";
+import { ThemeToggle } from "./ThemeToggle";
 
 interface TreeChild {
   href: string;
   label: string;
-  badge?: string;
 }
 
 const OPERATION_TREE: TreeChild[] = [
@@ -83,7 +83,6 @@ function DashboardShellInner({ children }: { children: React.ReactNode }) {
   const manualPrefBeforeAi = useRef<boolean | null>(null);
   const searchInputRef = useRef<HTMLInputElement | null>(null);
 
-  // Auto-open the branch containing current active route
   useEffect(() => {
     if (OPERATION_TREE.some((c) => pathname.startsWith(c.href))) {
       setOpsOpen(true);
@@ -137,15 +136,15 @@ function DashboardShellInner({ children }: { children: React.ReactNode }) {
   const unreadCount = events.length;
 
   return (
-    <div className="min-h-screen flex bg-[#F3F4F2] text-[#141517]">
-      {/* Desktop Light Vertical Sidebar — Exact ACRU (nixtio/08) Architecture */}
+    <div className="min-h-screen flex bg-[var(--bg-canvas)] text-[var(--ink-primary)] transition-colors">
+      {/* Desktop Vertical Sidebar — Unified Light & Dark ACRU Architecture */}
       <motion.aside
         animate={{ width: sidebarCollapsed ? 64 : 236 }}
         transition={{ type: "spring", stiffness: 340, damping: 34 }}
-        className="hidden lg:flex flex-col shrink-0 sticky top-0 h-screen bg-white border-r border-black/[0.05] z-30 overflow-hidden"
+        className="hidden lg:flex flex-col shrink-0 sticky top-0 h-screen bg-[var(--bg-surface)] border-r border-[var(--border-hairline)] z-30 overflow-hidden transition-colors"
         data-sidebar-collapsed={sidebarCollapsed ? "true" : "false"}
       >
-        {/* Minimal Geometric Wordmark (ACRU style) */}
+        {/* Minimal Geometric Wordmark */}
         <div
           className={`h-[68px] flex items-center shrink-0 ${
             sidebarCollapsed ? "justify-center px-2" : "px-5"
@@ -153,12 +152,12 @@ function DashboardShellInner({ children }: { children: React.ReactNode }) {
         >
           <Link href="/dashboard" className="inline-flex items-baseline gap-0.5 select-none">
             {sidebarCollapsed ? (
-              <span className="text-[19px] font-bold tracking-[-0.04em] text-[#141517]">
-                S<span className="text-[#7CC43B]">.</span>
+              <span className="text-[19px] font-bold tracking-[-0.04em] text-[var(--ink-primary)]">
+                S<span className="text-[#8AD046]">.</span>
               </span>
             ) : (
-              <span className="text-[19px] font-bold tracking-[-0.04em] text-[#141517]">
-                SổTrọ<span className="text-[#7CC43B]">.</span>
+              <span className="text-[19px] font-bold tracking-[-0.04em] text-[var(--ink-primary)]">
+                SổTrọ<span className="text-[#8AD046]">.</span>
               </span>
             )}
           </Link>
@@ -166,7 +165,6 @@ function DashboardShellInner({ children }: { children: React.ReactNode }) {
 
         {/* Navigation Stream with ACRU Tree Connectors */}
         <nav className="flex-1 overflow-y-auto px-3 pb-3 space-y-1">
-          {/* Primary Top Items */}
           {[
             { href: "/dashboard", label: "Tổng quan", icon: LayoutGrid, exact: true },
             { href: "/dashboard/floor-plan", label: "Sơ đồ tòa nhà", icon: Map, exact: false },
@@ -178,20 +176,20 @@ function DashboardShellInner({ children }: { children: React.ReactNode }) {
                 key={item.href}
                 href={item.href}
                 title={sidebarCollapsed ? item.label : undefined}
-                className={`relative flex items-center rounded-xl text-[13.5px] transition ${
+                className={`relative flex items-center rounded-xl text-[13.5px] transition-colors ${
                   sidebarCollapsed ? "justify-center w-10 h-10 mx-auto" : "gap-3 px-3 py-2.5"
                 } ${
                   active
-                    ? "bg-[#F3F4F2] text-[#141517] font-semibold"
-                    : "text-[#5B616A] hover:bg-[#F7F8F6] hover:text-[#141517] font-medium"
+                    ? "bg-[var(--bg-subtle)] text-[var(--ink-primary)] font-semibold"
+                    : "text-[var(--ink-secondary)] hover:bg-[var(--bg-subtle)] hover:text-[var(--ink-primary)] font-medium"
                 }`}
               >
                 {active && !sidebarCollapsed && (
-                  <span className="absolute left-0 top-1/2 -translate-y-1/2 w-[3px] h-[18px] rounded-r-full bg-[#141517]" />
+                  <span className="absolute left-0 top-1/2 -translate-y-1/2 w-[3px] h-[18px] rounded-r-full bg-[var(--ink-primary)]" />
                 )}
                 <Icon
                   className={`w-[17px] h-[17px] shrink-0 ${
-                    active ? "text-[#141517]" : "text-[#7A818B]"
+                    active ? "text-[var(--ink-primary)]" : "text-[var(--ink-muted)]"
                   }`}
                 />
                 {!sidebarCollapsed && <span className="truncate">{item.label}</span>}
@@ -211,25 +209,25 @@ function DashboardShellInner({ children }: { children: React.ReactNode }) {
                 }
               }}
               title={sidebarCollapsed ? "Quản lý thuê" : undefined}
-              className={`w-full flex items-center rounded-xl text-[13.5px] transition ${
+              className={`w-full flex items-center rounded-xl text-[13.5px] transition-colors ${
                 sidebarCollapsed ? "justify-center w-10 h-10 mx-auto" : "justify-between px-3 py-2.5"
               } ${
                 isOpsActive
-                  ? "text-[#141517] font-semibold"
-                  : "text-[#5B616A] hover:bg-[#F7F8F6] hover:text-[#141517] font-medium"
+                  ? "text-[var(--ink-primary)] font-semibold"
+                  : "text-[var(--ink-secondary)] hover:bg-[var(--bg-subtle)] hover:text-[var(--ink-primary)] font-medium"
               }`}
             >
               <span className="inline-flex items-center gap-3 min-w-0">
                 <Users
                   className={`w-[17px] h-[17px] shrink-0 ${
-                    isOpsActive ? "text-[#141517]" : "text-[#7A818B]"
+                    isOpsActive ? "text-[var(--ink-primary)]" : "text-[var(--ink-muted)]"
                   }`}
                 />
                 {!sidebarCollapsed && <span className="truncate">Quản lý thuê</span>}
               </span>
               {!sidebarCollapsed && (
                 <ChevronDown
-                  className={`w-3.5 h-3.5 text-[#8C929C] transition-transform ${
+                  className={`w-3.5 h-3.5 text-[var(--ink-muted)] transition-transform ${
                     opsOpen ? "rotate-180" : ""
                   }`}
                 />
@@ -237,17 +235,17 @@ function DashboardShellInner({ children }: { children: React.ReactNode }) {
             </button>
 
             {!sidebarCollapsed && opsOpen && (
-              <div className="ml-[22px] pl-3.5 mt-0.5 mb-1.5 border-l border-[#E5E7E3] space-y-0.5">
+              <div className="ml-[22px] pl-3.5 mt-0.5 mb-1.5 border-l border-[var(--border-strong)] space-y-0.5">
                 {OPERATION_TREE.map((child) => {
                   const active = pathname.startsWith(child.href);
                   return (
                     <Link
                       key={child.href}
                       href={child.href}
-                      className={`relative flex items-center justify-between px-2.5 py-1.5 rounded-lg text-[13px] transition ${
+                      className={`relative flex items-center justify-between px-2.5 py-1.5 rounded-lg text-[13px] transition-colors ${
                         active
-                          ? "bg-[#F3F4F2] text-[#141517] font-semibold"
-                          : "text-[#6B7280] hover:text-[#141517] hover:bg-[#F7F8F6]"
+                          ? "bg-[var(--bg-subtle)] text-[var(--ink-primary)] font-semibold"
+                          : "text-[var(--ink-secondary)] hover:text-[var(--ink-primary)] hover:bg-[var(--bg-subtle)]"
                       }`}
                     >
                       <span className="truncate">{child.label}</span>
@@ -258,7 +256,7 @@ function DashboardShellInner({ children }: { children: React.ReactNode }) {
             )}
           </div>
 
-          {/* Expandable Branch 2: Tài chính (mirrors ACRU Transactions tree) */}
+          {/* Expandable Branch 2: Tài chính */}
           <div>
             <button
               type="button"
@@ -270,25 +268,25 @@ function DashboardShellInner({ children }: { children: React.ReactNode }) {
                 }
               }}
               title={sidebarCollapsed ? "Tài chính" : undefined}
-              className={`w-full flex items-center rounded-xl text-[13.5px] transition ${
+              className={`w-full flex items-center rounded-xl text-[13.5px] transition-colors ${
                 sidebarCollapsed ? "justify-center w-10 h-10 mx-auto" : "justify-between px-3 py-2.5"
               } ${
                 isFinanceActive
-                  ? "text-[#141517] font-semibold"
-                  : "text-[#5B616A] hover:bg-[#F7F8F6] hover:text-[#141517] font-medium"
+                  ? "text-[var(--ink-primary)] font-semibold"
+                  : "text-[var(--ink-secondary)] hover:bg-[var(--bg-subtle)] hover:text-[var(--ink-primary)] font-medium"
               }`}
             >
               <span className="inline-flex items-center gap-3 min-w-0">
                 <Wallet
                   className={`w-[17px] h-[17px] shrink-0 ${
-                    isFinanceActive ? "text-[#141517]" : "text-[#7A818B]"
+                    isFinanceActive ? "text-[var(--ink-primary)]" : "text-[var(--ink-muted)]"
                   }`}
                 />
                 {!sidebarCollapsed && <span className="truncate">Tài chính</span>}
               </span>
               {!sidebarCollapsed && (
                 <ChevronDown
-                  className={`w-3.5 h-3.5 text-[#8C929C] transition-transform ${
+                  className={`w-3.5 h-3.5 text-[var(--ink-muted)] transition-transform ${
                     financeOpen ? "rotate-180" : ""
                   }`}
                 />
@@ -296,22 +294,22 @@ function DashboardShellInner({ children }: { children: React.ReactNode }) {
             </button>
 
             {!sidebarCollapsed && financeOpen && (
-              <div className="ml-[22px] pl-3.5 mt-0.5 mb-1.5 border-l border-[#E5E7E3] space-y-0.5">
+              <div className="ml-[22px] pl-3.5 mt-0.5 mb-1.5 border-l border-[var(--border-strong)] space-y-0.5">
                 {FINANCE_TREE.map((child) => {
                   const active = pathname.startsWith(child.href);
                   return (
                     <Link
                       key={child.href}
                       href={child.href}
-                      className={`flex items-center justify-between px-2.5 py-1.5 rounded-lg text-[13px] transition ${
+                      className={`flex items-center justify-between px-2.5 py-1.5 rounded-lg text-[13px] transition-colors ${
                         active
-                          ? "bg-[#F3F4F2] text-[#141517] font-semibold"
-                          : "text-[#6B7280] hover:text-[#141517] hover:bg-[#F7F8F6]"
+                          ? "bg-[var(--bg-subtle)] text-[var(--ink-primary)] font-semibold"
+                          : "text-[var(--ink-secondary)] hover:text-[var(--ink-primary)] hover:bg-[var(--bg-subtle)]"
                       }`}
                     >
                       <span className="truncate">{child.label}</span>
                       {child.href === "/dashboard/invoices" && (
-                        <span className="text-[10.5px] font-semibold px-1.5 py-0.5 rounded-full bg-[#141517] text-white tabular-nums leading-none">
+                        <span className="text-[10.5px] font-semibold px-1.5 py-0.5 rounded-full bg-[var(--btn-primary-bg)] text-[var(--btn-primary-fg)] tabular-nums leading-none">
                           3
                         </span>
                       )}
@@ -322,8 +320,7 @@ function DashboardShellInner({ children }: { children: React.ReactNode }) {
             )}
           </div>
 
-          {/* Hairline Separator + Care Items */}
-          <div className="my-2.5 border-t border-black/[0.05]" />
+          <div className="my-2.5 border-t border-[var(--border-hairline)]" />
 
           {CARE_ITEMS.map((item) => {
             const Icon = item.icon;
@@ -333,20 +330,20 @@ function DashboardShellInner({ children }: { children: React.ReactNode }) {
                 key={item.href}
                 href={item.href}
                 title={sidebarCollapsed ? item.label : undefined}
-                className={`relative flex items-center rounded-xl text-[13.5px] transition ${
+                className={`relative flex items-center rounded-xl text-[13.5px] transition-colors ${
                   sidebarCollapsed ? "justify-center w-10 h-10 mx-auto" : "gap-3 px-3 py-2"
                 } ${
                   active
-                    ? "bg-[#F3F4F2] text-[#141517] font-semibold"
-                    : "text-[#5B616A] hover:bg-[#F7F8F6] hover:text-[#141517] font-medium"
+                    ? "bg-[var(--bg-subtle)] text-[var(--ink-primary)] font-semibold"
+                    : "text-[var(--ink-secondary)] hover:bg-[var(--bg-subtle)] hover:text-[var(--ink-primary)] font-medium"
                 }`}
               >
                 {active && !sidebarCollapsed && (
-                  <span className="absolute left-0 top-1/2 -translate-y-1/2 w-[3px] h-[18px] rounded-r-full bg-[#141517]" />
+                  <span className="absolute left-0 top-1/2 -translate-y-1/2 w-[3px] h-[18px] rounded-r-full bg-[var(--ink-primary)]" />
                 )}
                 <Icon
                   className={`w-[17px] h-[17px] shrink-0 ${
-                    active ? "text-[#141517]" : "text-[#7A818B]"
+                    active ? "text-[var(--ink-primary)]" : "text-[var(--ink-muted)]"
                   }`}
                 />
                 {!sidebarCollapsed && <span className="truncate">{item.label}</span>}
@@ -358,7 +355,7 @@ function DashboardShellInner({ children }: { children: React.ReactNode }) {
             <Link
               href="/admin"
               title={sidebarCollapsed ? "Quản trị hệ thống" : undefined}
-              className={`flex items-center rounded-xl text-[13.5px] font-medium text-amber-700 hover:bg-amber-50 transition ${
+              className={`flex items-center rounded-xl text-[13.5px] font-medium text-amber-600 dark:text-amber-400 hover:bg-amber-500/10 transition-colors ${
                 sidebarCollapsed ? "justify-center w-10 h-10 mx-auto" : "gap-3 px-3 py-2"
               }`}
             >
@@ -368,30 +365,30 @@ function DashboardShellInner({ children }: { children: React.ReactNode }) {
           )}
         </nav>
 
-        {/* Bottom ACRU-Style Quick Action Card + Collapse Toggle */}
+        {/* Bottom Quick Action Card + Collapse Toggle */}
         <div className="p-3 space-y-2 shrink-0">
           {!sidebarCollapsed && promoVisible && (
-            <div className="p-3.5 rounded-2xl bg-[#F8F9F7] border border-black/[0.05] relative">
+            <div className="p-3.5 rounded-2xl bg-[var(--bg-subtle)] border border-[var(--border-hairline)] relative">
               <button
                 type="button"
                 onClick={() => setPromoVisible(false)}
                 aria-label="Ẩn thẻ gợi ý"
-                className="absolute top-2.5 right-2.5 w-5 h-5 rounded-md bg-white border border-black/[0.06] text-[#8C929C] hover:text-[#141517] flex items-center justify-center transition"
+                className="absolute top-2.5 right-2.5 w-5 h-5 rounded-md bg-[var(--bg-surface)] border border-[var(--border-hairline)] text-[var(--ink-muted)] hover:text-[var(--ink-primary)] flex items-center justify-center transition-colors"
               >
                 <X className="w-3 h-3" />
               </button>
-              <div className="w-7 h-7 rounded-full bg-[#141517] text-white flex items-center justify-center mb-2.5">
+              <div className="w-7 h-7 rounded-full bg-[var(--btn-primary-bg)] text-[var(--btn-primary-fg)] flex items-center justify-center mb-2.5">
                 <Zap className="w-3.5 h-3.5 fill-current" />
               </div>
-              <p className="text-[13px] font-semibold text-[#141517] leading-snug">
+              <p className="text-[13px] font-semibold text-[var(--ink-primary)] leading-snug">
                 Chốt sổ tháng này
               </p>
-              <p className="text-[11.5px] text-[#6B7280] mt-0.5 leading-relaxed">
-                Lập hóa đơn hàng loạt & gửi nhắc thu tiền tự động.
+              <p className="text-[11.5px] text-[var(--ink-secondary)] mt-0.5 leading-relaxed">
+                Lập hóa đơn hàng loạt và gửi nhắc thu tiền tự động.
               </p>
               <Link
                 href="/dashboard/invoices"
-                className="mt-3 w-full h-8 rounded-xl bg-[#141517] hover:bg-[#27292D] text-white text-[12px] font-semibold inline-flex items-center justify-center gap-1.5 transition"
+                className="mt-3 w-full h-8 btn-primary text-[12px] inline-flex items-center justify-center gap-1.5"
               >
                 <Receipt className="w-3.5 h-3.5" />
                 <span>Tạo hóa đơn ngay</span>
@@ -403,7 +400,7 @@ function DashboardShellInner({ children }: { children: React.ReactNode }) {
             type="button"
             onClick={handleManualToggleSidebar}
             title={sidebarCollapsed ? "Mở rộng thanh bên" : "Thu gọn thanh bên"}
-            className={`w-full flex items-center rounded-xl text-[12.5px] font-medium text-[#6B7280] hover:text-[#141517] hover:bg-[#F3F4F2] transition ${
+            className={`w-full flex items-center rounded-xl text-[12.5px] font-medium text-[var(--ink-secondary)] hover:text-[var(--ink-primary)] hover:bg-[var(--bg-subtle)] transition-colors ${
               sidebarCollapsed ? "justify-center h-9" : "gap-2 px-3 py-2"
             }`}
           >
@@ -428,20 +425,23 @@ function DashboardShellInner({ children }: { children: React.ReactNode }) {
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
               onClick={() => setMobileOpen(false)}
-              className="fixed inset-0 bg-black/30 backdrop-blur-[1px] z-40 lg:hidden"
+              className="fixed inset-0 bg-black/50 backdrop-blur-[1px] z-40 lg:hidden"
             />
             <motion.aside
               initial={{ x: -260 }}
               animate={{ x: 0 }}
               exit={{ x: -260 }}
               transition={{ type: "spring", damping: 28, stiffness: 280 }}
-              className="fixed top-0 left-0 bottom-0 w-64 bg-white border-r border-black/[0.06] z-50 flex flex-col lg:hidden"
+              className="fixed top-0 left-0 bottom-0 w-64 bg-[var(--bg-surface)] border-r border-[var(--border-hairline)] z-50 flex flex-col lg:hidden"
             >
-              <div className="h-14 px-4 border-b border-black/[0.05] flex items-center justify-between">
-                <span className="font-bold text-base text-[#141517]">
-                  SổTrọ<span className="text-[#7CC43B]">.</span>
+              <div className="h-14 px-4 border-b border-[var(--border-hairline)] flex items-center justify-between">
+                <span className="font-bold text-base text-[var(--ink-primary)]">
+                  SổTrọ<span className="text-[#8AD046]">.</span>
                 </span>
-                <button onClick={() => setMobileOpen(false)} className="p-1.5 text-[#5B616A]">
+                <button
+                  onClick={() => setMobileOpen(false)}
+                  className="p-1.5 text-[var(--ink-secondary)]"
+                >
                   <X className="w-5 h-5" />
                 </button>
               </div>
@@ -464,8 +464,8 @@ function DashboardShellInner({ children }: { children: React.ReactNode }) {
                       onClick={() => setMobileOpen(false)}
                       className={`block px-3 py-2 rounded-xl text-sm ${
                         active
-                          ? "bg-[#F3F4F2] text-[#141517] font-semibold"
-                          : "text-[#5B616A] hover:bg-[#F7F8F6]"
+                          ? "bg-[var(--bg-subtle)] text-[var(--ink-primary)] font-semibold"
+                          : "text-[var(--ink-secondary)] hover:bg-[var(--bg-subtle)]"
                       }`}
                     >
                       {item.label}
@@ -480,12 +480,11 @@ function DashboardShellInner({ children }: { children: React.ReactNode }) {
 
       {/* Center Workspace (Pushes smoothly when Persistent Right AI Side-Panel opens) */}
       <div className="flex-1 flex flex-col min-w-0">
-        {/* Seamless Floating ACRU Top Bar — Single Unified Ask/Search + Profile Cluster */}
-        <header className="sticky top-0 z-20 h-[68px] bg-[#F3F4F2]/92 backdrop-blur-md px-5 lg:px-6 flex items-center justify-between gap-3">
+        <header className="sticky top-0 z-20 h-[68px] bg-[var(--bg-canvas)]/92 backdrop-blur-md px-5 lg:px-6 flex items-center justify-between gap-3 transition-colors">
           <div className="flex items-center gap-2.5 min-w-0 flex-1">
             <button
               onClick={() => setMobileOpen(true)}
-              className="lg:hidden p-2 rounded-xl bg-white border border-black/[0.05] text-[#5B616A]"
+              className="lg:hidden p-2 rounded-xl bg-[var(--bg-surface)] border border-[var(--border-hairline)] text-[var(--ink-secondary)]"
               aria-label="Mở menu"
             >
               <Menu className="w-5 h-5" />
@@ -493,20 +492,20 @@ function DashboardShellInner({ children }: { children: React.ReactNode }) {
 
             <form
               onSubmit={handleQuickSubmit}
-              className="flex items-center gap-2 w-full max-w-[380px] h-10 pl-3.5 pr-1.5 rounded-xl bg-white border border-black/[0.055] focus-within:border-[#141517]/30 transition shadow-[0_1px_2px_rgba(20,21,23,0.02)]"
+              className="flex items-center gap-2 w-full max-w-[380px] h-10 pl-3.5 pr-1.5 rounded-xl bg-[var(--bg-surface)] border border-[var(--border-hairline)] focus-within:border-[var(--border-strong)] transition-colors"
             >
-              <Search className="w-4 h-4 text-[#8C929C] shrink-0" />
+              <Search className="w-4 h-4 text-[var(--ink-muted)] shrink-0" />
               <input
                 ref={searchInputRef}
                 value={quickQuery}
                 onChange={(e) => setQuickQuery(e.target.value)}
                 placeholder="Hỏi nhanh công nợ, phòng trống, điện nước..."
-                className="flex-1 min-w-0 bg-transparent text-[13px] text-[#141517] placeholder:text-[#8C929C] focus:outline-none"
+                className="flex-1 min-w-0 bg-transparent text-[13px] text-[var(--ink-primary)] placeholder:text-[var(--ink-muted)] focus:outline-none"
               />
               {quickQuery.trim() ? (
                 <button
                   type="submit"
-                  className="w-7 h-7 rounded-lg bg-[#141517] text-white flex items-center justify-center hover:bg-slate-800 transition shrink-0"
+                  className="w-7 h-7 rounded-lg bg-[var(--btn-primary-bg)] text-[var(--btn-primary-fg)] flex items-center justify-center transition-colors shrink-0"
                   aria-label="Gửi câu hỏi"
                 >
                   <ArrowUp className="w-3.5 h-3.5" />
@@ -515,7 +514,7 @@ function DashboardShellInner({ children }: { children: React.ReactNode }) {
                 <button
                   type="button"
                   onClick={() => openPanel()}
-                  className="text-[10.5px] font-medium text-[#8C929C] bg-[#F3F4F2] px-1.5 py-0.5 rounded-md shrink-0 hover:text-[#141517] transition"
+                  className="text-[10.5px] font-medium text-[var(--ink-muted)] bg-[var(--bg-subtle)] px-1.5 py-0.5 rounded-md shrink-0 hover:text-[var(--ink-primary)] transition-colors"
                 >
                   Ctrl K
                 </button>
@@ -523,39 +522,40 @@ function DashboardShellInner({ children }: { children: React.ReactNode }) {
             </form>
           </div>
 
-          {/* Right ACRU Utility Cluster: Bell, Listings, User Pill, Trợ lý CTA */}
+          {/* Right Utility Cluster: Theme Toggle, Bell, Listings, User Pill, Trợ lý */}
           <div className="flex items-center gap-2 shrink-0">
+            <ThemeToggle />
+
             <Link
               href="/dashboard/notifications"
-              className="relative w-10 h-10 rounded-full bg-white border border-black/[0.055] flex items-center justify-center text-[#5B616A] hover:text-[#141517] transition"
+              className="relative w-10 h-10 rounded-full bg-[var(--bg-surface)] border border-[var(--border-hairline)] flex items-center justify-center text-[var(--ink-secondary)] hover:text-[var(--ink-primary)] hover:bg-[var(--bg-subtle)] transition-colors"
               title="Thông báo"
               aria-label="Thông báo"
             >
               <Bell className="w-[17px] h-[17px]" />
               {unreadCount > 0 && (
-                <span className="absolute top-2 right-2.5 w-1.5 h-1.5 rounded-full bg-rose-500 ring-2 ring-white" />
+                <span className="absolute top-2 right-2.5 w-1.5 h-1.5 rounded-full bg-rose-500 ring-2 ring-[var(--bg-surface)]" />
               )}
             </Link>
 
             <Link
               href="/listings"
-              className="hidden sm:flex w-10 h-10 rounded-full bg-white border border-black/[0.055] items-center justify-center text-[#5B616A] hover:text-[#141517] transition"
+              className="hidden sm:flex w-10 h-10 rounded-full bg-[var(--bg-surface)] border border-[var(--border-hairline)] items-center justify-center text-[var(--ink-secondary)] hover:text-[var(--ink-primary)] hover:bg-[var(--bg-subtle)] transition-colors"
               title="Xem trang tin phòng trống"
               aria-label="Xem trang tin phòng trống"
             >
               <ExternalLink className="w-[16px] h-[16px]" />
             </Link>
 
-            {/* User Profile Pill (Exact ACRU Michael Johnson pill) */}
-            <div className="hidden md:flex items-center gap-2.5 h-10 pl-1.5 pr-2.5 rounded-full bg-white border border-black/[0.055]">
+            <div className="hidden md:flex items-center gap-2.5 h-10 pl-1.5 pr-2.5 rounded-full bg-[var(--bg-surface)] border border-[var(--border-hairline)]">
               <div className="w-7 h-7 rounded-full bg-gradient-to-br from-[#8AD046] to-[#5EA826] text-white text-[11px] font-bold flex items-center justify-center shrink-0">
                 {getInitials(user?.full_name)}
               </div>
               <div className="min-w-0 max-w-[138px]">
-                <p className="text-[12px] font-semibold text-[#141517] leading-tight truncate">
+                <p className="text-[12px] font-semibold text-[var(--ink-primary)] leading-tight truncate">
                   {user?.full_name || "Chủ nhà"}
                 </p>
-                <p className="text-[10.5px] text-[#8C929C] leading-tight truncate">
+                <p className="text-[10.5px] text-[var(--ink-muted)] leading-tight truncate">
                   {user?.email || "Chưa đăng nhập"}
                 </p>
               </div>
@@ -563,21 +563,20 @@ function DashboardShellInner({ children }: { children: React.ReactNode }) {
                 type="button"
                 onClick={handleLogout}
                 title="Đăng xuất"
-                className="p-1 rounded-full text-[#8C929C] hover:text-rose-600 hover:bg-rose-50 transition"
+                className="p-1 rounded-full text-[var(--ink-muted)] hover:text-rose-500 hover:bg-rose-500/10 transition-colors"
               >
                 <LogOut className="w-3.5 h-3.5" />
               </button>
             </div>
 
-            {/* Trợ lý Toggle Button (ACRU "+ Add widget" slot) */}
             <button
               type="button"
               onClick={togglePanel}
               data-testid="toggle-ai-panel"
-              className={`inline-flex items-center gap-1.5 h-10 px-3.5 rounded-xl text-[13px] font-semibold transition ${
+              className={`inline-flex items-center gap-1.5 h-10 px-3.5 rounded-xl text-[13px] font-semibold transition-colors ${
                 aiOpen
-                  ? "bg-[#141517] text-white shadow-xs"
-                  : "bg-white text-[#141517] border border-black/[0.065] hover:bg-[#FAF9F5]"
+                  ? "bg-[var(--btn-primary-bg)] text-[var(--btn-primary-fg)]"
+                  : "bg-[var(--bg-surface)] text-[var(--ink-primary)] border border-[var(--border-hairline)] hover:bg-[var(--bg-subtle)]"
               }`}
             >
               <Sparkles className="w-3.5 h-3.5" />
@@ -593,16 +592,20 @@ function DashboardShellInner({ children }: { children: React.ReactNode }) {
               initial={{ opacity: 0, y: -12 }}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -12 }}
-              className="fixed top-20 right-6 z-50 w-80 bg-white border border-black/[0.08] rounded-2xl shadow-[0_12px_32px_rgba(20,21,23,0.12)] p-4"
+              className="fixed top-20 right-6 z-50 w-80 bg-[var(--bg-surface)] border border-[var(--border-strong)] rounded-2xl shadow-lg p-4"
             >
               <div className="flex items-start justify-between gap-2">
                 <div>
-                  <p className="text-xs font-semibold text-[#141517]">{latestToast.title}</p>
-                  <p className="text-xs text-[#5B616A] mt-0.5 leading-relaxed">{latestToast.body}</p>
+                  <p className="text-xs font-semibold text-[var(--ink-primary)]">
+                    {latestToast.title}
+                  </p>
+                  <p className="text-xs text-[var(--ink-secondary)] mt-0.5 leading-relaxed">
+                    {latestToast.body}
+                  </p>
                 </div>
                 <button
                   onClick={dismissToast}
-                  className="text-[#8C929C] hover:text-[#141517] p-0.5"
+                  className="text-[var(--ink-muted)] hover:text-[var(--ink-primary)] p-0.5"
                 >
                   <X className="w-4 h-4" />
                 </button>
@@ -616,7 +619,6 @@ function DashboardShellInner({ children }: { children: React.ReactNode }) {
         </main>
       </div>
 
-      {/* Persistent Right AI Side-Panel (Claude Desktop Warm Parchment — Push Layout) */}
       <AiSidePanel />
     </div>
   );

@@ -1,25 +1,59 @@
 @import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
 
 :root {
   --bg-canvas: #F3F4F2;
   --bg-surface: #FFFFFF;
-  --bg-subtle: #F7F8F6;
+  --bg-subtle: #F6F7F5;
+  --bg-hover: #EFEFE9;
+  --bg-muted-bar: #ECEEEB;
   --bg-assistant: #FAF9F5;
   --bg-assistant-bubble: #EFECE4;
   --ink-primary: #141517;
   --ink-secondary: #5B616A;
-  --ink-muted: #8C929C;
-  --border-hairline: rgba(20, 21, 23, 0.055);
-  --border-strong: rgba(20, 21, 23, 0.11);
+  --ink-muted: #7D848E;
+  --border-hairline: rgba(20, 21, 23, 0.06);
+  --border-strong: rgba(20, 21, 23, 0.13);
+  --grid-line: #ECEEEB;
+  --btn-primary-bg: #141517;
+  --btn-primary-fg: #FFFFFF;
+  --btn-primary-hover: #27292D;
   --accent-lime: #8AD046;
   --accent-lime-deep: #62AD27;
+  --accent-lime-ink: #4A8F1C;
+  --accent-lime-soft: #EFF8E6;
   --accent-lemon: #E6E646;
   --accent-amber: #F5A446;
-  --accent-ink: #141517;
-  --status-ok: #59A821;
-  --status-warn: #D97706;
-  --status-danger: #E11D48;
+  --tooltip-bg: rgba(255, 255, 255, 0.96);
+  --scrim: rgba(13, 15, 14, 0.48);
   --radius-card: 20px;
+}
+
+.dark {
+  --bg-canvas: #0D0F0E;
+  --bg-surface: #151816;
+  --bg-subtle: #1D211E;
+  --bg-hover: #242926;
+  --bg-muted-bar: #232825;
+  --bg-assistant: #171613;
+  --bg-assistant-bubble: #24221D;
+  --ink-primary: #F2F4F0;
+  --ink-secondary: #A6AEA6;
+  --ink-muted: #767E77;
+  --border-hairline: rgba(255, 255, 255, 0.075);
+  --border-strong: rgba(255, 255, 255, 0.15);
+  --grid-line: rgba(255, 255, 255, 0.075);
+  --btn-primary-bg: #F2F4F0;
+  --btn-primary-fg: #111312;
+  --btn-primary-hover: #DFE3DC;
+  --accent-lime: #8AD046;
+  --accent-lime-deep: #6AB82E;
+  --accent-lime-ink: #9DE05A;
+  --accent-lime-soft: rgba(138, 208, 70, 0.14);
+  --accent-lemon: #E6E646;
+  --accent-amber: #F5A446;
+  --tooltip-bg: rgba(23, 27, 24, 0.96);
+  --scrim: rgba(0, 0, 0, 0.65);
 }
 
 @layer base {
@@ -30,6 +64,7 @@
     font-family: var(--font-inter), var(--font-geist-sans), -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
+    transition: background-color 180ms ease, color 180ms ease;
   }
 }
 
@@ -42,6 +77,53 @@
   border: 1px solid var(--border-hairline);
   border-radius: var(--radius-card);
   box-shadow: 0 1px 2px rgba(20, 21, 23, 0.025);
+}
+
+.dark .surface-card {
+  box-shadow: none;
+}
+
+.btn-primary {
+  background-color: var(--btn-primary-bg);
+  color: var(--btn-primary-fg);
+  border-radius: 12px;
+  font-weight: 600;
+  transition: background-color 160ms ease, opacity 160ms ease;
+}
+
+.btn-primary:hover {
+  background-color: var(--btn-primary-hover);
+}
+
+.btn-secondary {
+  background-color: var(--bg-surface);
+  color: var(--ink-primary);
+  border: 1px solid var(--border-strong);
+  border-radius: 12px;
+  font-weight: 500;
+  transition: background-color 160ms ease, border-color 160ms ease;
+}
+
+.btn-secondary:hover {
+  background-color: var(--bg-subtle);
+}
+
+.input-field {
+  background-color: var(--bg-surface);
+  color: var(--ink-primary);
+  border: 1px solid var(--border-strong);
+  border-radius: 12px;
+  transition: border-color 150ms ease, box-shadow 150ms ease;
+}
+
+.input-field::placeholder {
+  color: var(--ink-muted);
+}
+
+.input-field:focus {
+  outline: none;
+  border-color: var(--accent-lime-deep);
+  box-shadow: 0 0 0 3px rgba(138, 208, 70, 0.16);
 }
 
 /* Signature ACRU / Nixtio 45-degree diagonal hatch progress fills */
@@ -68,11 +150,11 @@
 }
 
 .bg-hatch-muted {
-  background-color: #ECEEEB;
+  background-color: var(--bg-muted-bar);
   background-image: repeating-linear-gradient(
     -45deg,
-    rgba(255, 255, 255, 0.55) 0px,
-    rgba(255, 255, 255, 0.55) 3px,
+    rgba(255, 255, 255, 0.22) 0px,
+    rgba(255, 255, 255, 0.22) 3px,
     transparent 3px,
     transparent 7px
   );
@@ -89,10 +171,10 @@
 }
 
 ::-webkit-scrollbar-thumb {
-  background: rgba(20, 21, 23, 0.13);
+  background: rgba(128, 134, 140, 0.25);
   border-radius: 9999px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: rgba(20, 21, 23, 0.24);
+  background: rgba(128, 134, 140, 0.45);
 }
