@@ -399,7 +399,7 @@ function DashboardShellInner({ children }: { children: React.ReactNode }) {
                 Lập hóa đơn hàng loạt và gửi nhắc thu tiền tự động.
               </p>
               <Link
-                href="/dashboard/invoices"
+                href="/dashboard/invoices?action=batch"
                 className="mt-3 w-full h-8 btn-primary text-[12px] inline-flex items-center justify-center gap-1.5"
               >
                 <Receipt className="w-3.5 h-3.5" />

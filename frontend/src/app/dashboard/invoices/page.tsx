@@ -1,7 +1,19 @@
 "use client";
 
 import React, { useEffect, useMemo, useState } from "react";
-import { Download, Plus, Printer, Rows2, Rows3, Wallet, X } from "lucide-react";
+import {
+  BellRing,
+  CheckCircle2,
+  Download,
+  FilePlus2,
+  Loader2,
+  Plus,
+  Printer,
+  Rows2,
+  Rows3,
+  Wallet,
+  X,
+} from "lucide-react";
 import { apiFetch, downloadFile } from "@/lib/api";
 import { currentMonthYM, formatDate, formatVND } from "@/lib/format";
 
@@ -19,6 +31,15 @@ interface InvoiceRow {
   debt_amount: number;
   status: string;
   due_date: string;
+}
+
+interface ContractOption {
+  id: string;
+  contract_code: string;
+  room_code?: string;
+  tenant_name?: string;
+  monthly_rent: number;
+  status: string;
 }
 
 const STATUS_STYLE: Record<string, { label: string; dot: string; cls: string }> = {
@@ -44,21 +65,57 @@ const STATUS_STYLE: Record<string, { label: string; dot: string; cls: string }> 
   },
 };
 
+function nextMonthYM(ym: string): string {
+  const [yStr, mStr] = ym.split("-");
+  const y = Number(yStr) || 2026;
+  const m = Number(mStr) || 12;
+  const total = y * 12 + m;
+  return `${Math.floor(total / 12)}-${String((total % 12) + 1).padStart(2, "0")}`;
+}
+
 export default function InvoicesPage() {
   const [invoices, setInvoices] = useState<InvoiceRow[]>([]);
+  const [contracts, setContracts] = useState<ContractOption[]>([]);
   const [month, setMonth] = useState(currentMonthYM());
   const [statusFilter, setStatusFilter] = useState("");
   const [density, setDensity] = useState<"compact" | "comfortable">("compact");
+
   const [payModal, setPayModal] = useState<InvoiceRow | null>(null);
   const [printModal, setPrintModal] = useState<InvoiceRow | null>(null);
   const [payAmount, setPayAmount] = useState("");
   const [payMethod, setPayMethod] = useState("vietqr");
-  const [msg, setMsg] = useState<string | null>(null);
 
-  const load = () => {
+  // Batch billing modal
+  const [batchOpen, setBatchOpen] = useState(false);
+  const [batchMonth, setBatchMonth] = useState(nextMonthYM(currentMonthYM()));
+  const [batchDue, setBatchDue] = useState(`${nextMonthYM(currentMonthYM())}-05`);
+  const [batchRecalc, setBatchRecalc] = useState(false);
+  const [batchRemind, setBatchRemind] = useState(true);
+  const [batchLoading, setBatchLoading] = useState(false);
+
+  // Single invoice modal
+  const [singleOpen, setSingleOpen] = useState(false);
+  const [singleLoading, setSingleLoading] = useState(false);
+  const [singleForm, setSingleForm] = useState({
+    contract_id: "",
+    billing_month: currentMonthYM(),
+    room_fee: "4000000",
+    electric_fee: "450000",
+    water_fee: "100000",
+    service_fee: "250000",
+    discount_amount: "0",
+    due_date: `${currentMonthYM()}-05`,
+    send_reminder: true,
+  });
+
+  const [remindingId, setRemindingId] = useState<string | null>(null);
+  const [msg, setMsg] = useState<string | null>(null);
+  const [errMsg, setErrMsg] = useState<string | null>(null);
+
+  const load = (targetMonth = month, targetStatus = statusFilter) => {
     const params = new URLSearchParams();
-    if (month) params.set("billing_month", month);
-    if (statusFilter) params.set("status", statusFilter);
+    if (targetMonth) params.set("billing_month", targetMonth);
+    if (targetStatus) params.set("status", targetStatus);
     apiFetch<InvoiceRow[]>(`/api/invoices?${params.toString()}`)
       .then(setInvoices)
       .catch(() => {});
@@ -68,34 +125,138 @@ export default function InvoicesPage() {
     load();
   }, [month, statusFilter]);
 
+  useEffect(() => {
+    apiFetch<ContractOption[]>("/api/contracts")
+      .then((list) => {
+        const active = list.filter((c) => c.status !== "terminated");
+        setContracts(active);
+        if (active.length > 0) {
+          setSingleForm((f) => ({
+            ...f,
+            contract_id: f.contract_id || active[0].id,
+            room_fee: String(active[0].monthly_rent),
+          }));
+        }
+      })
+      .catch(() => {});
+
+    // Auto-open batch modal if navigated from sidebar "Tạo hóa đơn ngay"
+    if (typeof window !== "undefined") {
+      const sp = new URLSearchParams(window.location.search);
+      if (sp.get("action") === "batch") {
+        setBatchOpen(true);
+      }
+    }
+  }, []);
+
   const totals = useMemo(() => {
     return invoices.reduce(
       (acc, i) => ({
         billed: acc.billed + Number(i.total_amount),
         paid: acc.paid + Number(i.paid_amount),
         debt: acc.debt + Number(i.debt_amount),
+        unpaidCount: acc.unpaidCount + (Number(i.debt_amount) > 0 ? 1 : 0),
       }),
-      { billed: 0, paid: 0, debt: 0 }
+      { billed: 0, paid: 0, debt: 0, unpaidCount: 0 }
     );
   }, [invoices]);
 
-  const batchGenerate = async () => {
+  const submitBatch = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setBatchLoading(true);
     setMsg(null);
+    setErrMsg(null);
     try {
-      const res = await apiFetch<{ created_count: number }>("/api/invoices/generate-batch", {
+      const res = await apiFetch<{
+        billing_month: string;
+        created_count: number;
+        updated_count: number;
+        skipped_count: number;
+        reminders_sent: number;
+      }>("/api/invoices/generate-batch", {
         method: "POST",
-        body: JSON.stringify({ billing_month: month }),
+        body: JSON.stringify({
+          billing_month: batchMonth,
+          due_date: batchDue || `${batchMonth}-05`,
+          recalculate_unpaid: batchRecalc,
+          send_reminders: batchRemind,
+        }),
       });
-      setMsg(`Đã lập tự động ${res.created_count} hóa đơn mới cho tháng ${month}.`);
-      load();
-    } catch (e) {
-      setMsg(e instanceof Error ? e.message : "Lỗi lập hóa đơn.");
+      setBatchOpen(false);
+      setMonth(batchMonth);
+      load(batchMonth, statusFilter);
+
+      if (res.created_count > 0 || res.updated_count > 0) {
+        const parts = [];
+        if (res.created_count > 0) parts.push(`tạo mới ${res.created_count} hóa đơn`);
+        if (res.updated_count > 0) parts.push(`cập nhật ${res.updated_count} hóa đơn chưa đóng`);
+        if (res.reminders_sent > 0) parts.push(`gửi ${res.reminders_sent} thông báo nhắc đóng tiền`);
+        setMsg(`Kỳ ${res.billing_month}: Đã ${parts.join(", ")}.`);
+      } else {
+        setMsg(
+          `Kỳ ${res.billing_month} đã có đủ hóa đơn cho toàn bộ hợp đồng đang hiệu lực. Bạn có thể chọn kỳ tiếp theo hoặc bấm "Gửi nhắc thu tiền".`
+        );
+      }
+    } catch (err) {
+      setErrMsg(err instanceof Error ? err.message : "Lỗi lập hóa đơn hàng loạt.");
+    } finally {
+      setBatchLoading(false);
+    }
+  };
+
+  const submitSingle = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setSingleLoading(true);
+    setMsg(null);
+    setErrMsg(null);
+    try {
+      const created = await apiFetch<InvoiceRow>("/api/invoices", {
+        method: "POST",
+        body: JSON.stringify({
+          ...singleForm,
+          room_fee: Number(singleForm.room_fee),
+          electric_fee: Number(singleForm.electric_fee),
+          water_fee: Number(singleForm.water_fee),
+          service_fee: Number(singleForm.service_fee),
+          discount_amount: Number(singleForm.discount_amount),
+        }),
+      });
+      setSingleOpen(false);
+      setMonth(singleForm.billing_month);
+      load(singleForm.billing_month, statusFilter);
+      setMsg(
+        `Đã lưu hóa đơn ${created.invoice_code}${
+          singleForm.send_reminder ? " và gửi thông báo tới khách thuê." : "."
+        }`
+      );
+    } catch (err) {
+      setErrMsg(err instanceof Error ? err.message : "Không tạo được hóa đơn lẻ.");
+    } finally {
+      setSingleLoading(false);
+    }
+  };
+
+  const sendReminders = async (invoiceId?: string) => {
+    setRemindingId(invoiceId || "ALL");
+    setMsg(null);
+    setErrMsg(null);
+    try {
+      const res = await apiFetch<{ message: string; reminded_count: number }>("/api/invoices/remind", {
+        method: "POST",
+        body: JSON.stringify(invoiceId ? { invoice_id: invoiceId } : { billing_month: month }),
+      });
+      setMsg(res.message);
+    } catch (err) {
+      setErrMsg(err instanceof Error ? err.message : "Không thể gửi nhắc thanh toán.");
+    } finally {
+      setRemindingId(null);
     }
   };
 
   const submitPayment = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!payModal) return;
+    setErrMsg(null);
     try {
       await apiFetch("/api/payments", {
         method: "POST",
@@ -106,10 +267,10 @@ export default function InvoicesPage() {
         }),
       });
       setPayModal(null);
-      setMsg(`Đã ghi nhận thanh toán cho ${payModal.invoice_code}.`);
+      setMsg(`Đã ghi nhận thanh toán cho ${payModal.invoice_code} và đồng bộ vào sổ thu chi.`);
       load();
     } catch (err) {
-      alert(err instanceof Error ? err.message : "Lỗi thanh toán");
+      setErrMsg(err instanceof Error ? err.message : "Lỗi ghi nhận thanh toán.");
     }
   };
 
@@ -117,28 +278,60 @@ export default function InvoicesPage() {
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
+      <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-3">
         <div>
           <h1 className="text-[24px] leading-[30px] font-semibold tracking-[-0.02em] text-[var(--ink-primary)]">
             Hóa đơn & Thu tiền
           </h1>
           <p className="text-[13px] text-[var(--ink-secondary)] mt-1">
-            Lập hóa đơn hàng loạt, ghi nhận thu tiền tự động đồng bộ vào sổ thu chi và tải phiếu thu PDF.
+            Chốt sổ lập hóa đơn hàng loạt, tạo hóa đơn lẻ, gửi nhắc đóng tiền tự động và xuất PDF.
           </p>
         </div>
-        <button
-          onClick={batchGenerate}
-          className="h-10 px-4 btn-primary text-[13px] inline-flex items-center gap-1.5 self-start sm:self-auto"
-        >
-          <Plus className="w-4 h-4" />
-          <span>Lập hóa đơn kỳ {month}</span>
-        </button>
+
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            disabled={remindingId === "ALL" || totals.unpaidCount === 0}
+            onClick={() => void sendReminders()}
+            className="h-10 px-3.5 btn-secondary text-[13px] inline-flex items-center gap-1.5 disabled:opacity-45"
+          >
+            {remindingId === "ALL" ? (
+              <Loader2 className="w-3.5 h-3.5 animate-spin" />
+            ) : (
+              <BellRing className="w-3.5 h-3.5 text-[#F5A446]" />
+            )}
+            <span>Gửi nhắc thu tiền ({totals.unpaidCount})</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setSingleOpen(true)}
+            className="h-10 px-3.5 btn-secondary text-[13px] inline-flex items-center gap-1.5"
+          >
+            <FilePlus2 className="w-3.5 h-3.5" />
+            <span>Tạo hóa đơn lẻ</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => {
+              const target = invoices.length > 0 ? nextMonthYM(month) : month;
+              setBatchMonth(target);
+              setBatchDue(`${target}-05`);
+              setBatchOpen(true);
+            }}
+            className="h-10 px-4 btn-primary text-[13px] inline-flex items-center gap-1.5"
+          >
+            <Plus className="w-4 h-4" />
+            <span>Chốt sổ & Lập hóa đơn</span>
+          </button>
+        </div>
       </div>
 
       {/* Summary Strip */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
         <div className="surface-card px-5 py-4">
-          <p className="text-[12px] text-[var(--ink-muted)]">Tổng phải thu</p>
+          <p className="text-[12px] text-[var(--ink-muted)]">Tổng phải thu kỳ {month}</p>
           <p className="text-[22px] font-bold text-[var(--ink-primary)] tabular-nums mt-0.5">
             {formatVND(totals.billed)}
           </p>
@@ -208,8 +401,15 @@ export default function InvoicesPage() {
       </div>
 
       {msg && (
-        <div className="px-4 py-2.5 rounded-xl bg-[var(--accent-lime-soft)] border border-[#8AD046]/30 text-[var(--accent-lime-ink)] text-[12.5px] font-medium">
-          {msg}
+        <div className="px-4 py-3 rounded-xl bg-[var(--accent-lime-soft)] border border-[#8AD046]/30 text-[var(--accent-lime-ink)] text-[13px] font-medium flex items-center gap-2">
+          <CheckCircle2 className="w-4 h-4 shrink-0" />
+          <span>{msg}</span>
+        </div>
+      )}
+
+      {errMsg && (
+        <div className="px-4 py-3 rounded-xl bg-rose-500/12 border border-rose-500/25 text-rose-700 dark:text-rose-300 text-[13px]">
+          {errMsg}
         </div>
       )}
 
@@ -252,10 +452,7 @@ export default function InvoicesPage() {
               {invoices.map((inv) => {
                 const st = STATUS_STYLE[inv.status] ?? STATUS_STYLE.unpaid;
                 return (
-                  <tr
-                    key={inv.id}
-                    className="hover:bg-[var(--bg-subtle)] transition-colors"
-                  >
+                  <tr key={inv.id} className="hover:bg-[var(--bg-subtle)] transition-colors">
                     <td
                       className={`sticky left-0 z-10 bg-[var(--bg-surface)] ${cellPad} font-semibold text-[var(--ink-primary)] border-b border-r border-[var(--grid-line)] whitespace-nowrap`}
                     >
@@ -290,7 +487,9 @@ export default function InvoicesPage() {
                     >
                       {formatVND(inv.debt_amount)}
                     </td>
-                    <td className={`${cellPad} border-b border-r border-[var(--grid-line)] whitespace-nowrap`}>
+                    <td
+                      className={`${cellPad} border-b border-r border-[var(--grid-line)] whitespace-nowrap`}
+                    >
                       <span
                         className={`inline-flex items-center gap-1.5 text-[11.5px] font-medium px-2.5 py-0.5 rounded-full ${st.cls}`}
                       >
@@ -303,21 +502,37 @@ export default function InvoicesPage() {
                     >
                       {formatDate(inv.due_date)}
                     </td>
-                    <td className={`${cellPad} text-right border-b border-[var(--grid-line)] whitespace-nowrap`}>
+                    <td
+                      className={`${cellPad} text-right border-b border-[var(--grid-line)] whitespace-nowrap`}
+                    >
                       <div className="inline-flex items-center gap-1.5">
                         {inv.debt_amount > 0 && (
-                          <button
-                            onClick={() => {
-                              setPayModal(inv);
-                              setPayAmount(String(inv.debt_amount));
-                            }}
-                            className="inline-flex items-center gap-1 h-7 px-2.5 rounded-lg bg-[#69B82F] hover:bg-[#5AA622] text-white text-[11.5px] font-semibold transition-colors"
-                          >
-                            <Wallet className="w-3 h-3" />
-                            <span>Thu tiền</span>
-                          </button>
+                          <>
+                            <button
+                              type="button"
+                              disabled={remindingId === inv.id}
+                              onClick={() => void sendReminders(inv.id)}
+                              title="Gửi thông báo nhắc đóng tiền cho phòng này"
+                              className="inline-flex items-center gap-1 h-7 px-2 rounded-lg bg-amber-500/12 hover:bg-amber-500/20 text-amber-700 dark:text-amber-300 text-[11.5px] font-medium transition-colors"
+                            >
+                              <BellRing className="w-3 h-3" />
+                              <span>{remindingId === inv.id ? "..." : "Nhắc"}</span>
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setPayModal(inv);
+                                setPayAmount(String(inv.debt_amount));
+                              }}
+                              className="inline-flex items-center gap-1 h-7 px-2.5 rounded-lg bg-[#69B82F] hover:bg-[#5AA622] text-white text-[11.5px] font-semibold transition-colors"
+                            >
+                              <Wallet className="w-3 h-3" />
+                              <span>Thu tiền</span>
+                            </button>
+                          </>
                         )}
                         <button
+                          type="button"
                           onClick={() => setPrintModal(inv)}
                           className="inline-flex items-center gap-1 h-7 px-2.5 rounded-lg bg-[var(--bg-subtle)] hover:bg-[var(--bg-hover)] text-[var(--ink-primary)] text-[11.5px] font-medium transition-colors"
                           title="Xem và in hóa đơn"
@@ -326,6 +541,7 @@ export default function InvoicesPage() {
                           <span>In</span>
                         </button>
                         <button
+                          type="button"
                           onClick={() =>
                             downloadFile(`/api/invoices/${inv.id}/pdf`, `${inv.invoice_code}.pdf`).catch(
                               (e) => alert(e.message)
@@ -345,7 +561,9 @@ export default function InvoicesPage() {
               {invoices.length === 0 && (
                 <tr>
                   <td colSpan={9} className="py-12 text-center text-[13px] text-[var(--ink-muted)]">
-                    Không có hóa đơn phù hợp bộ lọc.
+                    Chưa có hóa đơn trong kỳ {month}. Bấm{" "}
+                    <strong className="text-[var(--ink-primary)]">Chốt sổ & Lập hóa đơn</strong> để
+                    tạo tự động cho tất cả phòng đang thuê.
                   </td>
                 </tr>
               )}
@@ -353,6 +571,279 @@ export default function InvoicesPage() {
           </table>
         </div>
       </div>
+
+      {/* Batch Generate & Auto-Remind Modal */}
+      {batchOpen && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center p-4"
+          style={{ backgroundColor: "var(--scrim)" }}
+        >
+          <form
+            onSubmit={submitBatch}
+            className="surface-card w-full max-w-md p-6 shadow-2xl space-y-4"
+          >
+            <div className="flex items-center justify-between">
+              <div>
+                <h2 className="text-[16px] font-semibold text-[var(--ink-primary)]">
+                  Chốt sổ & Lập hóa đơn hàng loạt
+                </h2>
+                <p className="text-[12px] text-[var(--ink-muted)] mt-0.5">
+                  Tự động cộng tiền phòng, điện nước, biểu phí dịch vụ cho {contracts.length} hợp
+                  đồng hiệu lực.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setBatchOpen(false)}
+                className="p-1 text-[var(--ink-muted)] hover:text-[var(--ink-primary)]"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label className="block text-[12px] font-medium text-[var(--ink-secondary)] mb-1">
+                  Kỳ hóa đơn
+                </label>
+                <input
+                  type="month"
+                  required
+                  value={batchMonth}
+                  onChange={(e) => {
+                    setBatchMonth(e.target.value);
+                    setBatchDue(`${e.target.value}-05`);
+                  }}
+                  className="w-full h-10 px-3 text-[13px] input-field tabular-nums"
+                />
+              </div>
+              <div>
+                <label className="block text-[12px] font-medium text-[var(--ink-secondary)] mb-1">
+                  Hạn thanh toán
+                </label>
+                <input
+                  type="date"
+                  required
+                  value={batchDue}
+                  onChange={(e) => setBatchDue(e.target.value)}
+                  className="w-full h-10 px-3 text-[13px] input-field tabular-nums"
+                />
+              </div>
+            </div>
+
+            <div className="space-y-2.5 pt-1">
+              <label className="flex items-start gap-2.5 text-[12.5px] text-[var(--ink-primary)] cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={batchRemind}
+                  onChange={(e) => setBatchRemind(e.target.checked)}
+                  className="mt-0.5 rounded"
+                />
+                <span>
+                  Tự động gửi thông báo nhắc đóng tiền tới khách thuê ngay sau khi lập hóa đơn
+                </span>
+              </label>
+
+              <label className="flex items-start gap-2.5 text-[12.5px] text-[var(--ink-secondary)] cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={batchRecalc}
+                  onChange={(e) => setBatchRecalc(e.target.checked)}
+                  className="mt-0.5 rounded"
+                />
+                <span>
+                  Tính lại các hóa đơn chưa đóng nếu kỳ này đã tồn tại (theo chỉ số điện nước & biểu
+                  phí mới nhất)
+                </span>
+              </label>
+            </div>
+
+            <div className="flex justify-end gap-2 pt-2">
+              <button
+                type="button"
+                onClick={() => setBatchOpen(false)}
+                className="h-9 px-4 btn-secondary text-[13px]"
+              >
+                Hủy
+              </button>
+              <button
+                type="submit"
+                disabled={batchLoading}
+                className="h-9 px-5 btn-primary text-[13px] disabled:opacity-50"
+              >
+                {batchLoading ? "Đang lập hóa đơn..." : "Lập hóa đơn ngay"}
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
+
+      {/* Single Manual Invoice Modal */}
+      {singleOpen && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center p-4"
+          style={{ backgroundColor: "var(--scrim)" }}
+        >
+          <form
+            onSubmit={submitSingle}
+            className="surface-card w-full max-w-md p-6 shadow-2xl space-y-4"
+          >
+            <div className="flex items-center justify-between">
+              <h2 className="text-[16px] font-semibold text-[var(--ink-primary)]">
+                Tạo hoặc cập nhật hóa đơn lẻ
+              </h2>
+              <button
+                type="button"
+                onClick={() => setSingleOpen(false)}
+                className="p-1 text-[var(--ink-muted)] hover:text-[var(--ink-primary)]"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <div className="space-y-3">
+              <div>
+                <label className="block text-[12px] font-medium text-[var(--ink-secondary)] mb-1">
+                  Phòng & Hợp đồng
+                </label>
+                <select
+                  required
+                  value={singleForm.contract_id}
+                  onChange={(e) => {
+                    const c = contracts.find((x) => x.id === e.target.value);
+                    setSingleForm((f) => ({
+                      ...f,
+                      contract_id: e.target.value,
+                      room_fee: c ? String(c.monthly_rent) : f.room_fee,
+                    }));
+                  }}
+                  className="w-full h-10 px-3 text-[13px] input-field"
+                >
+                  {contracts.map((c) => (
+                    <option key={c.id} value={c.id}>
+                      Phòng {c.room_code} · {c.tenant_name}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-[12px] font-medium text-[var(--ink-secondary)] mb-1">
+                    Kỳ hóa đơn
+                  </label>
+                  <input
+                    type="month"
+                    required
+                    value={singleForm.billing_month}
+                    onChange={(e) =>
+                      setSingleForm({
+                        ...singleForm,
+                        billing_month: e.target.value,
+                        due_date: `${e.target.value}-05`,
+                      })
+                    }
+                    className="w-full h-10 px-3 text-[13px] input-field tabular-nums"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[12px] font-medium text-[var(--ink-secondary)] mb-1">
+                    Hạn đóng
+                  </label>
+                  <input
+                    type="date"
+                    required
+                    value={singleForm.due_date}
+                    onChange={(e) => setSingleForm({ ...singleForm, due_date: e.target.value })}
+                    className="w-full h-10 px-3 text-[13px] input-field tabular-nums"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-[12px] font-medium text-[var(--ink-secondary)] mb-1">
+                    Tiền phòng (đ)
+                  </label>
+                  <input
+                    type="number"
+                    required
+                    min={0}
+                    value={singleForm.room_fee}
+                    onChange={(e) => setSingleForm({ ...singleForm, room_fee: e.target.value })}
+                    className="w-full h-10 px-3 text-[13px] input-field tabular-nums"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[12px] font-medium text-[var(--ink-secondary)] mb-1">
+                    Tiền điện (đ)
+                  </label>
+                  <input
+                    type="number"
+                    min={0}
+                    value={singleForm.electric_fee}
+                    onChange={(e) => setSingleForm({ ...singleForm, electric_fee: e.target.value })}
+                    className="w-full h-10 px-3 text-[13px] input-field tabular-nums"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[12px] font-medium text-[var(--ink-secondary)] mb-1">
+                    Tiền nước (đ)
+                  </label>
+                  <input
+                    type="number"
+                    min={0}
+                    value={singleForm.water_fee}
+                    onChange={(e) => setSingleForm({ ...singleForm, water_fee: e.target.value })}
+                    className="w-full h-10 px-3 text-[13px] input-field tabular-nums"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[12px] font-medium text-[var(--ink-secondary)] mb-1">
+                    Dịch vụ khác (đ)
+                  </label>
+                  <input
+                    type="number"
+                    min={0}
+                    value={singleForm.service_fee}
+                    onChange={(e) => setSingleForm({ ...singleForm, service_fee: e.target.value })}
+                    className="w-full h-10 px-3 text-[13px] input-field tabular-nums"
+                  />
+                </div>
+              </div>
+
+              <label className="flex items-center gap-2 text-[12.5px] text-[var(--ink-primary)] cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={singleForm.send_reminder}
+                  onChange={(e) =>
+                    setSingleForm({ ...singleForm, send_reminder: e.target.checked })
+                  }
+                  className="rounded"
+                />
+                <span>Gửi thông báo nhắc thanh toán tới khách thuê</span>
+              </label>
+            </div>
+
+            <div className="flex justify-end gap-2 pt-2">
+              <button
+                type="button"
+                onClick={() => setSingleOpen(false)}
+                className="h-9 px-4 btn-secondary text-[13px]"
+              >
+                Hủy
+              </button>
+              <button
+                type="submit"
+                disabled={singleLoading}
+                className="h-9 px-5 btn-primary text-[13px] disabled:opacity-50"
+              >
+                {singleLoading ? "Đang lưu..." : "Lưu hóa đơn"}
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
 
       {/* Printable Invoice Preview Modal */}
       {printModal && (
@@ -389,7 +880,9 @@ export default function InvoicesPage() {
               </div>
               <div>
                 <p className="text-slate-500 text-[11.5px]">Trạng thái</p>
-                <p className="font-semibold">{STATUS_STYLE[printModal.status]?.label || printModal.status}</p>
+                <p className="font-semibold">
+                  {STATUS_STYLE[printModal.status]?.label || printModal.status}
+                </p>
               </div>
             </div>
 
@@ -401,11 +894,15 @@ export default function InvoicesPage() {
                 </div>
                 <div className="px-4 py-2.5 flex justify-between">
                   <span className="text-slate-600">Tiền điện tiêu thụ</span>
-                  <span className="font-medium tabular-nums">{formatVND(printModal.electric_fee)}</span>
+                  <span className="font-medium tabular-nums">
+                    {formatVND(printModal.electric_fee)}
+                  </span>
                 </div>
                 <div className="px-4 py-2.5 flex justify-between">
                   <span className="text-slate-600">Tiền nước sinh hoạt</span>
-                  <span className="font-medium tabular-nums">{formatVND(printModal.water_fee)}</span>
+                  <span className="font-medium tabular-nums">
+                    {formatVND(printModal.water_fee)}
+                  </span>
                 </div>
                 <div className="px-4 py-3 flex justify-between bg-slate-50 font-bold text-[14px]">
                   <span>Tổng cộng phải thanh toán</span>
@@ -413,7 +910,9 @@ export default function InvoicesPage() {
                 </div>
                 <div className="px-4 py-2.5 flex justify-between text-emerald-700">
                   <span>Đã thanh toán</span>
-                  <span className="font-semibold tabular-nums">{formatVND(printModal.paid_amount)}</span>
+                  <span className="font-semibold tabular-nums">
+                    {formatVND(printModal.paid_amount)}
+                  </span>
                 </div>
                 <div className="px-4 py-2.5 flex justify-between text-rose-700 font-semibold">
                   <span>Còn phải đóng</span>

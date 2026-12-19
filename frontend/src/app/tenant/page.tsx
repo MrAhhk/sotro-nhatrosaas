@@ -3,7 +3,7 @@
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Download, FileText, LogOut, Wrench } from "lucide-react";
+import { Bell, Download, FileText, LogOut, Wrench } from "lucide-react";
 import { apiFetch, downloadFile } from "@/lib/api";
 import { useAuth } from "@/lib/auth-context";
 import { formatDate, formatVND } from "@/lib/format";
@@ -28,6 +28,14 @@ interface InvoiceRow {
   debt_amount: number;
   status: string;
   due_date: string;
+}
+
+interface TenantNotif {
+  id: string;
+  category: string;
+  title: string;
+  body: string;
+  created_at: string;
 }
 
 const INV_BADGE: Record<string, { label: string; dot: string; cls: string }> = {
@@ -58,6 +66,7 @@ export default function TenantPortalPage() {
   const { user, logout } = useAuth();
   const [contracts, setContracts] = useState<ContractRow[]>([]);
   const [invoices, setInvoices] = useState<InvoiceRow[]>([]);
+  const [notifs, setNotifs] = useState<TenantNotif[]>([]);
   const [title, setTitle] = useState("");
   const [desc, setDesc] = useState("");
   const [msg, setMsg] = useState<string | null>(null);
@@ -65,6 +74,7 @@ export default function TenantPortalPage() {
   useEffect(() => {
     apiFetch<ContractRow[]>("/api/contracts").then(setContracts).catch(() => {});
     apiFetch<InvoiceRow[]>("/api/invoices").then(setInvoices).catch(() => {});
+    apiFetch<TenantNotif[]>("/api/notifications").then(setNotifs).catch(() => {});
   }, []);
 
   const submitIssue = async (e: React.FormEvent) => {
@@ -146,68 +156,107 @@ export default function TenantPortalPage() {
         ) : (
           <div className="surface-card p-6 text-[13.5px] text-[var(--ink-secondary)] flex items-center justify-between gap-4">
             <span>Đăng nhập tài khoản người thuê để xem hợp đồng và hóa đơn hàng tháng của bạn.</span>
-            <Link href="/login" className="h-9 px-4 btn-primary text-[13px] inline-flex items-center shrink-0">
+            <Link
+              href="/login"
+              className="h-9 px-4 btn-primary text-[13px] inline-flex items-center shrink-0"
+            >
               Đăng nhập
             </Link>
           </div>
         )}
 
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
-          <section className="lg:col-span-7 surface-card overflow-hidden">
-            <div className="px-5 py-4 border-b border-[var(--border-hairline)] flex items-center gap-2">
-              <FileText className="w-4 h-4 text-[var(--accent-lime-ink)]" />
-              <h2 className="text-[15px] font-semibold text-[var(--ink-primary)]">
-                Hóa đơn của tôi
-              </h2>
-            </div>
-            <div className="divide-y divide-[var(--border-hairline)]">
-              {invoices.map((inv) => {
-                const st = INV_BADGE[inv.status] ?? INV_BADGE.unpaid;
-                return (
-                  <div
-                    key={inv.id}
-                    className="px-5 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5"
-                  >
-                    <div>
-                      <p className="text-[13.5px] font-semibold text-[var(--ink-primary)]">
-                        {inv.invoice_code} · Kỳ {inv.billing_month}
-                      </p>
-                      <p className="text-[12px] text-[var(--ink-muted)] tabular-nums">
-                        Hạn đóng: {formatDate(inv.due_date)}
-                      </p>
+          <div className="lg:col-span-7 space-y-5">
+            {/* Invoices */}
+            <section className="surface-card overflow-hidden">
+              <div className="px-5 py-4 border-b border-[var(--border-hairline)] flex items-center gap-2">
+                <FileText className="w-4 h-4 text-[var(--accent-lime-ink)]" />
+                <h2 className="text-[15px] font-semibold text-[var(--ink-primary)]">
+                  Hóa đơn của tôi
+                </h2>
+              </div>
+              <div className="divide-y divide-[var(--border-hairline)]">
+                {invoices.map((inv) => {
+                  const st = INV_BADGE[inv.status] ?? INV_BADGE.unpaid;
+                  return (
+                    <div
+                      key={inv.id}
+                      className="px-5 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5"
+                    >
+                      <div>
+                        <p className="text-[13.5px] font-semibold text-[var(--ink-primary)]">
+                          {inv.invoice_code} · Kỳ {inv.billing_month}
+                        </p>
+                        <p className="text-[12px] text-[var(--ink-muted)] tabular-nums">
+                          Hạn đóng: {formatDate(inv.due_date)}
+                        </p>
+                      </div>
+                      <div className="flex items-center gap-2.5">
+                        <span className="text-[14px] font-bold text-[var(--ink-primary)] tabular-nums">
+                          {formatVND(inv.total_amount)}
+                        </span>
+                        <span
+                          className={`inline-flex items-center gap-1.5 text-[11px] font-medium px-2.5 py-0.5 rounded-full ${st.cls}`}
+                        >
+                          <span className={`w-1.5 h-1.5 rounded-full ${st.dot}`} />
+                          {st.label}
+                        </span>
+                        <button
+                          onClick={() =>
+                            downloadFile(
+                              `/api/invoices/${inv.id}/pdf`,
+                              `${inv.invoice_code}.pdf`
+                            ).catch(() => {})
+                          }
+                          className="w-8 h-8 rounded-lg bg-[var(--bg-subtle)] hover:bg-[var(--bg-hover)] text-[var(--ink-primary)] flex items-center justify-center transition-colors"
+                          aria-label="Tải hóa đơn PDF"
+                        >
+                          <Download className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
                     </div>
-                    <div className="flex items-center gap-2.5">
-                      <span className="text-[14px] font-bold text-[var(--ink-primary)] tabular-nums">
-                        {formatVND(inv.total_amount)}
-                      </span>
-                      <span
-                        className={`inline-flex items-center gap-1.5 text-[11px] font-medium px-2.5 py-0.5 rounded-full ${st.cls}`}
-                      >
-                        <span className={`w-1.5 h-1.5 rounded-full ${st.dot}`} />
-                        {st.label}
-                      </span>
-                      <button
-                        onClick={() =>
-                          downloadFile(`/api/invoices/${inv.id}/pdf`, `${inv.invoice_code}.pdf`).catch(
-                            () => {}
-                          )
-                        }
-                        className="w-8 h-8 rounded-lg bg-[var(--bg-subtle)] hover:bg-[var(--bg-hover)] text-[var(--ink-primary)] flex items-center justify-center transition-colors"
-                        aria-label="Tải hóa đơn PDF"
-                      >
-                        <Download className="w-3.5 h-3.5" />
-                      </button>
-                    </div>
+                  );
+                })}
+                {invoices.length === 0 && (
+                  <div className="px-5 py-10 text-center text-[13px] text-[var(--ink-muted)]">
+                    Chưa có hóa đơn nào.
                   </div>
-                );
-              })}
-              {invoices.length === 0 && (
-                <div className="px-5 py-10 text-center text-[13px] text-[var(--ink-muted)]">
-                  Chưa có hóa đơn nào.
-                </div>
-              )}
-            </div>
-          </section>
+                )}
+              </div>
+            </section>
+
+            {/* Live Notifications / Reminders from Landlord */}
+            <section className="surface-card overflow-hidden">
+              <div className="px-5 py-4 border-b border-[var(--border-hairline)] flex items-center gap-2">
+                <Bell className="w-4 h-4 text-[#F5A446]" />
+                <h2 className="text-[15px] font-semibold text-[var(--ink-primary)]">
+                  Thông báo & Nhắc đóng tiền ({notifs.length})
+                </h2>
+              </div>
+              <div className="divide-y divide-[var(--border-hairline)]">
+                {notifs.slice(0, 6).map((n) => (
+                  <div key={n.id} className="px-5 py-3.5 space-y-1">
+                    <div className="flex items-center justify-between gap-2">
+                      <p className="text-[13.5px] font-semibold text-[var(--ink-primary)]">
+                        {n.title}
+                      </p>
+                      <span className="text-[11px] text-[var(--ink-muted)] tabular-nums shrink-0">
+                        {formatDate(n.created_at)}
+                      </span>
+                    </div>
+                    <p className="text-[12.5px] text-[var(--ink-secondary)] leading-relaxed">
+                      {n.body}
+                    </p>
+                  </div>
+                ))}
+                {notifs.length === 0 && (
+                  <div className="px-5 py-8 text-center text-[13px] text-[var(--ink-muted)]">
+                    Chưa có thông báo mới.
+                  </div>
+                )}
+              </div>
+            </section>
+          </div>
 
           <form onSubmit={submitIssue} className="lg:col-span-5 surface-card p-5 space-y-3.5">
             <div className="flex items-center gap-2">
